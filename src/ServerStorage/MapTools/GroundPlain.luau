@@ -3,7 +3,7 @@
 -- MaterialVariant and show pale, almost white ground. The built-in Roblox materials are part
 -- of the app itself, so with them the ground has its colour and grain on every device.
 --   Apply()  own pictures off, built-in Grass / LeafyGrass / Ground / Rock with a tint per slot
---   Rocks()  the same for the loose rock parts
+--   Rocks()  the same for the loose rock parts, RocksBack() undoes it
 --   Revert() own pictures back on (NaturePaint.Slots() then sets its own tints again)
 local GroundPlain = {}
 
@@ -22,6 +22,7 @@ local SLOTS: { [number]: Slot } = {
 	[31] = { base = Enum.Material.LeafyGrass, variant = "SF_ForestFloor", color = Color3.fromRGB(55, 64, 23) },
 }
 local ROCK_VARIANT = "SF_Cliff"
+local ROCK_SHADE = 0.655 -- average brightness of the SF_Cliff picture, now part of the colour
 local PAUSE = 0.5 -- a changed slot redraws the whole terrain: one at a time
 
 GroundPlain.Slots = SLOTS
@@ -46,8 +47,11 @@ function GroundPlain.Rocks(root: Instance): number
 	local count = 0
 	for _, part in root:GetDescendants() do
 		if part:IsA("BasePart") and part.MaterialVariant == ROCK_VARIANT then
-			part.MaterialVariant = ""
+			local old = part.Color
 			part:SetAttribute("OwnVariant", ROCK_VARIANT)
+			part:SetAttribute("OwnColor", old)
+			part.MaterialVariant = ""
+			part.Color = Color3.new(old.R * ROCK_SHADE, old.G * ROCK_SHADE, old.B * ROCK_SHADE)
 			count += 1
 			if count % 200 == 0 then
 				task.wait()
@@ -55,6 +59,18 @@ function GroundPlain.Rocks(root: Instance): number
 		end
 	end
 	return count
+end
+
+function GroundPlain.RocksBack(root: Instance)
+	for _, part in root:GetDescendants() do
+		local color = part:GetAttribute("OwnColor")
+		if part:IsA("BasePart") and typeof(color) == "Color3" then
+			part.MaterialVariant = part:GetAttribute("OwnVariant") :: string
+			part.Color = color
+			part:SetAttribute("OwnVariant", nil)
+			part:SetAttribute("OwnColor", nil)
+		end
+	end
 end
 
 return GroundPlain
