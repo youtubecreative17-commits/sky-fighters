@@ -1,0 +1,95 @@
+--!strict
+-- All sounds of the game: which recording, how loud, which part of it.
+-- Id = asset in the Creator Store. "PSE" = Pro Sound Effects, the library licensed by Roblox.
+export type Clip = {
+	Id: number,
+	Volume: number,
+	From: number?, -- seconds; the part of the recording that is used
+	To: number?,
+	Fade: number?, -- loops only: two copies cross over this long, so the seam is not heard
+	Pitch: number?,
+}
+
+local SoundConfig = {
+	Master = 1,
+	-- Sound is slower than light: a far explosion is seen first. The real 343 m/s would give
+	-- 10 seconds on our map, so it is faster here.
+	SpeedOfSound = 700, -- studs/s
+
+	-- own jet, heard from outside; the sets can be compared with the key V in Studio
+	EngineSet = 1,
+	EngineSets = {
+		{ -- a steady jet roar with a deep layer below
+			Name = "Рёв турбины",
+			Roar = { Id = 82496091617037, Volume = 0.5 } :: Clip,
+			Low = { Id = 77862630063982, Volume = 0.8 } :: Clip,
+		},
+		{ -- the loudest part of a recorded fly-by
+			Name = "Запись истребителя",
+			Roar = { Id = 134867975503106, Volume = 0.42, From = 1.3, To = 4, Fade = 0.8 } :: Clip,
+			Low = { Id = 77862630063982, Volume = 0.6 } :: Clip,
+		},
+		{ -- PSE only
+			Name = "Глубокий гул",
+			Roar = { Id = 9114554564, Volume = 0.8, From = 0.8, To = 6, Fade = 1, Pitch = 1.35 } :: Clip,
+			Low = { Id = 9125970753, Volume = 1.6, From = 1, To = 54, Fade = 1.5 } :: Clip,
+		},
+	},
+	Whine = { Id = 81641850793387, Volume = 1.7, From = 0.2, To = 6.3, Fade = 0.6 } :: Clip, -- turbine at low throttle
+	Afterburner = { Id = 9114554564, Volume = 0.55, From = 0.8, To = 6.4, Fade = 1 } :: Clip, -- PSE, burning gas
+	Duck = 0.6, -- own engine steps back while the gun fires or a rocket comes
+	Ignite = { Id = 9125577266, Volume = 0.7 } :: Clip, -- PSE, thump when the afterburner lights up
+
+	-- other jets
+	OtherJets = 6, -- the closest ones are heard
+	OtherJetsPhone = 3,
+	JetNear = 130, -- full volume up to here
+	JetFar = 5000,
+	JetVolume = 1.1,
+	FlyBy = { -- At = second of the recording when the jet is the closest
+		{ Id = 99181880134494, Volume = 1, At = 1.1 },
+		{ Id = 106006741903011, Volume = 1, At = 0.85 },
+		{ Id = 70747442020509, Volume = 1.1, At = 0.75 },
+	},
+	FlyByDistance = 380,
+
+	-- gun: 12 shots a second in the recording and in the game; the loop is exactly 20 shots
+	Gun = { Id = 9116345747, Volume = 0.55, From = 0.088, To = 1.7547 } :: Clip, -- PSE
+	GunTail = { Id = 9116345747, Volume = 0.55, From = 1.918, To = 4 } :: Clip,
+	GunFar = 3500,
+
+	-- rockets
+	Launch = { { Id = 9125445726, Volume = 1.1 }, { Id = 9114428740, Volume = 1.3 } } :: { Clip }, -- PSE, fiery whoosh
+	RocketMotor = { Id = 9114554564, Volume = 0.7, From = 0.8, To = 6.4, Fade = 1, Pitch = 1.6 } :: Clip,
+	Flare = { { Id = 9117984812, Volume = 0.6 }, { Id = 9117984678, Volume = 0.6 } } :: { Clip }, -- PSE, pyro bursts
+
+	-- explosions; beyond FarBlast the recording of a distant one is used
+	Blast = {
+		{ Id = 9114362135, Volume = 1.3 },
+		{ Id = 9114224800, Volume = 1.2 },
+		{ Id = 9117876720, Volume = 1.2 },
+	} :: { Clip }, -- PSE
+	BlastFar = {
+		{ Id = 9125402735, Volume = 1.8 },
+		{ Id = 9119382815, Volume = 1.6 },
+	} :: { Clip }, -- PSE
+	FarBlast = 1500,
+	BlastNear = 260,
+	BlastRange = 7000,
+
+	-- hits
+	HitMe = { { Id = 9116702734, Volume = 1.1 }, { Id = 9116702821, Volume = 1.1 }, { Id = 9116703981, Volume = 1.5 } } :: { Clip }, -- PSE, blows on a real fuselage
+	HitEnemy = { { Id = 9113633916, Volume = 0.28 }, { Id = 9113634061, Volume = 0.28 }, { Id = 9113634194, Volume = 0.28 } } :: { Clip }, -- PSE
+
+	-- a rocket follows me
+	Beep = { Id = 9113083397, Volume = 1.4, From = 0.4, To = 0.49 } :: Clip, -- PSE
+	BeepSlow = 0.8, -- seconds between beeps at BeepFarAt metres and more
+	BeepFast = 0.11, -- right before the hit
+	BeepFarAt = 2000,
+	Voice = { Text = "Missile! Missile!", VoiceId = "4", Volume = 1.3, Every = 3.2 }, -- Roblox text to speech
+
+	-- only in the menu
+	Music = { Id = 1842961067, Volume = 0.4 } :: Clip, -- "Hall Of Champions" (Inside Tracks)
+}
+
+return SoundConfig

@@ -9,6 +9,7 @@ local ContentProvider = game:GetService("ContentProvider")
 local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("TargetConfig"))
+local SoundKit = require(ReplicatedStorage.Shared:WaitForChild("SoundKit"))
 local RocketFx = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("RocketFx") :: RemoteEvent
 
 -- ruins of an objective that is under fire are downloaded before they appear (TargetService)
@@ -80,6 +81,7 @@ local function blast(pos: Vector3, size: number, kind: string)
 	if not camera then
 		return
 	end
+	SoundKit.Blast(pos, size, kind)
 	local dist = (camera.CFrame.Position - pos).Magnitude
 	if dist > 7000 then
 		return

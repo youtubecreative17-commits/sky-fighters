@@ -327,6 +327,7 @@ local function updateFiring()
 	local want = (touchFiring or mouseFiring or keyFiring) and myJet ~= nil
 	if want ~= localFiring then
 		localFiring = want
+		player:SetAttribute("Shooting", want) -- heard by JetSounds
 		FireState:FireServer(want)
 	end
 end

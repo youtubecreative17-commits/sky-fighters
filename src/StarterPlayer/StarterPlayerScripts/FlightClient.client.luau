@@ -1097,6 +1097,10 @@ local function step(dt: number)
 	for _, f in ipairs(flames) do
 		f.Transparency = afterburner and 0.25 or 1
 	end
+	if jet then -- heard by JetSounds, only on this client
+		jet:SetAttribute("Throttle", math.round(throttle * 50) / 50)
+		jet:SetAttribute("Afterburner", afterburner)
+	end
 end
 
 -- ===== camera & HUD =====
