@@ -8,7 +8,9 @@ local UserInputService = game:GetService("UserInputService")
 local TweenService = game:GetService("TweenService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CombatConfig"))
+local AimMath = require(ReplicatedStorage.Shared:WaitForChild("AimMath"))
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
+local Flares = Remotes:WaitForChild("Flares") :: RemoteEvent
 local FireState = Remotes:WaitForChild("FireState") :: RemoteEvent
 local Notify = Remotes:WaitForChild("CombatNotify") :: RemoteEvent
 local RadarData = Remotes:WaitForChild("RadarData") :: UnreliableRemoteEvent
@@ -85,21 +87,15 @@ healthFill.BackgroundColor3 = GREEN
 healthFill.Parent = healthBack
 corner(healthFill, 0.5)
 
--- gun cross (moves with the nose)
+-- the dot in the middle of the sight (moves with the nose)
 local gunCross = Instance.new("Frame")
-gunCross.Size = UDim2.fromOffset(26, 26)
+gunCross.Size = UDim2.fromOffset(12, 12)
 gunCross.AnchorPoint = Vector2.new(0.5, 0.5)
-gunCross.BackgroundTransparency = 1
+gunCross.BackgroundColor3 = Color3.new(1, 1, 1)
+gunCross.ZIndex = 5
 gunCross.Parent = gui
-for _, sz in ipairs({ UDim2.new(1, 0, 0, 2), UDim2.new(0, 2, 1, 0) }) do
-	local bar = Instance.new("Frame")
-	bar.Size = sz
-	bar.AnchorPoint = Vector2.new(0.5, 0.5)
-	bar.Position = UDim2.fromScale(0.5, 0.5)
-	bar.BackgroundColor3 = GREEN
-	bar.BorderSizePixel = 0
-	bar.Parent = gunCross
-end
+corner(gunCross, 0.5)
+stroke(gunCross, Color3.fromRGB(20, 28, 40), 2).Transparency = 0.45
 
 -- popups
 local hitPopup = textLabel(gui, UDim2.fromScale(0.2, 0.05), UDim2.fromScale(0.4, 0.55), Color3.fromRGB(255, 230, 120), 26)
@@ -176,7 +172,33 @@ local farText = textLabel(radar, UDim2.fromScale(1.5, 0.17), UDim2.fromScale(0, 
 farText.TextXAlignment = Enum.TextXAlignment.Left
 farText.Visible = false
 
+-- flares: a button for the phone, the key Q on a computer
+local flareButton = Instance.new("TextButton")
+flareButton.Name = "Flares"
+flareButton.Size = UDim2.fromScale(0.16, 0.16)
+flareButton.Position = UDim2.fromScale(0.79, 0.28)
+flareButton.BackgroundColor3 = Color3.fromRGB(60, 120, 170)
+flareButton.BackgroundTransparency = 0.25
+flareButton.TextScaled = true
+flareButton.Font = Enum.Font.GothamBold
+flareButton.TextColor3 = Color3.new(1, 1, 1)
+flareButton.AutoButtonColor = false
+flareButton.Parent = gui
+corner(flareButton, 0.5)
+Instance.new("UIAspectRatioConstraint").Parent = flareButton
+local flarePad = Instance.new("UIPadding")
+flarePad.PaddingLeft, flarePad.PaddingRight = UDim.new(0.08, 0), UDim.new(0.08, 0)
+flarePad.PaddingTop, flarePad.PaddingBottom = UDim.new(0.2, 0), UDim.new(0.2, 0)
+flarePad.Parent = flareButton
+local flareLabel = textLabel(gui, UDim2.fromScale(0.3, 0.04), UDim2.fromScale(0.68, 0.12), Color3.new(1, 1, 1), 18)
+flareLabel.TextXAlignment = Enum.TextXAlignment.Right
+
+-- a rocket follows me
+local threatLabel = textLabel(gui, UDim2.fromScale(0.6, 0.075), UDim2.fromScale(0.2, 0.2), RED, 34)
+threatLabel.Visible = false
+
 local function refreshInputMode()
+	flareButton.Visible = UserInputService.PreferredInput == Enum.PreferredInput.Touch
 	fireButton.Visible = UserInputService.PreferredInput == Enum.PreferredInput.Touch
 end
 refreshInputMode()
@@ -184,7 +206,7 @@ UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(refreshInput
 
 -- ===== per-enemy widgets (pooled) =====
 type Widgets = { box: Frame, dist: TextLabel, hp: Frame, lead: Frame, arrow: TextLabel, blip: Frame }
-local widgets: { [Instance]: Widgets } = {} -- by bot model or by Player
+local widgets: { [any]: Widgets } = {} -- by bot model or by Player
 
 local function makeWidgets(): Widgets
 	local box = Instance.new("Frame")
@@ -207,12 +229,13 @@ local function makeWidgets(): Widgets
 	hp.Parent = hpBack
 
 	local lead = Instance.new("Frame")
-	lead.Size = UDim2.fromOffset(18, 18)
+	lead.Size = UDim2.fromOffset(22, 22)
+	lead.ZIndex = 4
 	lead.AnchorPoint = Vector2.new(0.5, 0.5)
 	lead.BackgroundTransparency = 1
 	lead.Parent = gui
 	corner(lead, 0.5)
-	stroke(lead, Color3.fromRGB(255, 230, 120), 2)
+	stroke(lead, Color3.fromRGB(255, 230, 120), 3)
 
 	local arrow = textLabel(gui, UDim2.fromOffset(30, 30), UDim2.new(), RED, 30)
 	arrow.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -233,6 +256,14 @@ local function paint(w: Widgets, color: Color3)
 		w.hp.BackgroundColor3 = color
 		w.dist.TextColor3 = color
 		;(w.box:FindFirstChildOfClass("UIStroke") :: UIStroke).Color = color
+	end
+end
+
+local function paintLead(w: Widgets, close: boolean)
+	local color = if close then GREEN else Color3.fromRGB(255, 230, 120)
+	local line = w.lead:FindFirstChildOfClass("UIStroke") :: UIStroke
+	if line.Color ~= color then
+		line.Color = color
 	end
 end
 
@@ -270,11 +301,11 @@ local function getTracerPart(): BasePart
 end
 
 local rng = Random.new()
-local function spawnTracer(body: BasePart, velocity: Vector3, spreadDeg: number, color: Color3)
+local function spawnTracer(body: BasePart, velocity: Vector3, spreadDeg: number, color: Color3, look: Vector3?)
 	local spread = math.rad(spreadDeg)
-	local cf = body.CFrame
+	local cf = if look then CFrame.lookAt(body.Position, body.Position + look) else body.CFrame
 	local dir = (cf * CFrame.Angles(rng:NextNumber(-spread, spread), rng:NextNumber(-spread, spread), 0)).LookVector
-	local pos = cf:PointToWorldSpace(Config.MuzzleOffset)
+	local pos = body.CFrame:PointToWorldSpace(Config.MuzzleOffset)
 	local vel = dir * Config.BulletSpeed + velocity
 	local part = getTracerPart()
 	part.Color = color
@@ -321,7 +352,15 @@ UserInputService.InputBegan:Connect(function(input, processed)
 	elseif input.KeyCode == Enum.KeyCode.F then
 		keyFiring = true
 	end
+	if input.KeyCode == Enum.KeyCode.Q and myJet then
+		Flares:FireServer()
+	end
 	updateFiring()
+end)
+flareButton.InputBegan:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
+		Flares:FireServer()
+	end
 end)
 UserInputService.InputEnded:Connect(function(input)
 	if input.UserInputType == Enum.UserInputType.MouseButton1 then
@@ -342,6 +381,12 @@ Notify.OnClientEvent:Connect(function(kind, a, b, name)
 		flashText(killPopup, if name then `СБИТ {name}! +{a} монет{streakText}` else `СБИТ! +{a}{streakText}`, if name then 2 else 1.2)
 	elseif kind == "hitPlayer" then
 		flashText(hitPopup, "ПОПАДАНИЕ", 0.15)
+	elseif kind == "dodged" then
+		flashText(hitPopup, "УВЕРНУЛСЯ!", 1)
+	elseif kind == "flared" then
+		flashText(hitPopup, "ЛОВУШКИ СРАБОТАЛИ!", 1)
+	elseif kind == "info" then
+		flashText(hitPopup, a, 1.2)
 	elseif kind == "shotDown" then
 		flashText(notice, `Тебя сбил {a}`, 3)
 	elseif kind == "damaged" then
@@ -359,22 +404,85 @@ local function velocityOf(m: Model): Vector3
 	return (m.PrimaryPart :: BasePart).AssemblyLinearVelocity
 end
 
--- where to put the gun cross to hit: bullets carry the speed of the jet, and so does the cross
+-- ===== aiming =====
+local aim = {
+	look = Vector3.zAxis, -- the nose of my jet
+	cross = Vector2.zero, -- where the cross is on the screen
+	ring = 60, -- radius of the lock ring, pixels
+	wanted = nil :: Vector3?, -- where the nose should look to hit the closest target
+	angle = math.huge, -- and how far it is from there
+}
+local lock = { id = nil :: number?, held = 0, done = false, seen = false, pos = Vector3.zero, best = nil :: number?, bestOff = math.huge, bestPos = Vector3.zero, checkAt = 0 }
+
+-- the circle ahead of an enemy: put the cross there and shoot
 local function updateLead(w: Widgets, ePos: Vector3, ev: Vector3, myPos: Vector3, myV: Vector3)
 	w.lead.Visible = false
-	local dist = (ePos - myPos).Magnitude
-	if dist >= Config.LeadRange then
+	if (ePos - myPos).Magnitude >= Config.LeadRange then
 		return
 	end
-	local t = dist / Config.BulletSpeed
-	for _ = 1, 3 do
-		t = (ePos + (ev - myV) * t - myPos).Magnitude / Config.BulletSpeed
-	end
+	local wanted, t = AimMath.Lead(myPos, myV, ePos, ev, Config.BulletSpeed)
 	local screen, on = camera:WorldToScreenPoint(ePos + ev * t)
 	if on and screen.Z > 0 then
 		w.lead.Visible = true
 		w.lead.Position = UDim2.fromOffset(screen.X, screen.Y)
+		local angle = AimMath.Angle(aim.look, wanted)
+		paintLead(w, angle < math.rad(Config.AssistDeg))
+		if angle < aim.angle then
+			aim.wanted, aim.angle = wanted, angle
+		end
 	end
+end
+
+local solid = RaycastParams.new()
+solid.FilterType = Enum.RaycastFilterType.Include
+solid.FilterDescendantsInstances = { workspace.Terrain, workspace:WaitForChild("World") }
+solid.IgnoreWater = true
+
+local function dropLock()
+	lock.id, lock.held, lock.done = nil, 0, false
+	if player:GetAttribute("LockId") ~= nil then
+		player:SetAttribute("LockId", nil)
+	end
+end
+
+-- an enemy that can be locked is on the screen
+local function offerLock(id: number, at: Vector2, pos: Vector3)
+	local off = (at - aim.cross).Magnitude
+	if id == lock.id then
+		lock.pos = pos
+		lock.seen = off < aim.ring * (if lock.done then Config.LockKeep else 1)
+	end
+	if off < aim.ring and off < lock.bestOff then
+		lock.best, lock.bestOff, lock.bestPos = id, off, pos
+	end
+end
+
+local function updateLock(myPos: Vector3, dt: number)
+	if lock.done and player:GetAttribute("LockId") == nil then
+		lock.done, lock.held = false, 0 -- the rocket is away
+	end
+	if lock.id and not lock.seen then
+		dropLock()
+	end
+	if not lock.done and lock.best and lock.best ~= lock.id then
+		lock.id, lock.held, lock.pos = lock.best, 0, lock.bestPos
+	end
+	if lock.id then
+		if os.clock() > lock.checkAt then
+			lock.checkAt = os.clock() + 0.25
+			if workspace:Raycast(myPos, lock.pos - myPos, solid) then
+				dropLock()
+			end
+		end
+	end
+	if lock.id and not lock.done then
+		lock.held += dt
+		if lock.held >= Config.LockTime then
+			lock.done = true
+			player:SetAttribute("LockId", lock.id)
+		end
+	end
+	lock.seen, lock.best, lock.bestOff = false, nil, math.huge
 end
 
 -- places of the players who are too far to be streamed in, sent by RadarService
@@ -399,10 +507,14 @@ local function safeLeft(jet: Model): number
 	return if typeof(safe) == "number" then safe - workspace:GetServerTimeNow() else 0
 end
 
--- other players: dots on the radar, boxes with names, the arrow to the closest far one
-local function updatePlayers(seen: { [Instance]: boolean }, myPos: Vector3, myV: Vector3, flatRight: Vector3, flatLook: Vector3)
+local TEST_BOT = { UserId = Config.TestBotId, DisplayName = Config.TestBotName }
+
+-- other players and the test bot: dots on the radar, boxes with names, the arrow to the closest far one
+local function updatePlayers(seen: { [any]: boolean }, myPos: Vector3, myV: Vector3, flatRight: Vector3, flatLook: Vector3)
 	local farName, farDist, farOffset = "", math.huge, Vector3.zero
-	for _, other in Players:GetPlayers() do
+	local others: { any } = Players:GetPlayers()
+	table.insert(others, TEST_BOT)
+	for _, other in others do
 		if other == player then
 			continue
 		end
@@ -451,6 +563,10 @@ local function updatePlayers(seen: { [Instance]: boolean }, myPos: Vector3, myV:
 				w.dist.Text = if safe then `{other.DisplayName} · защита` else `{other.DisplayName} · {math.floor(dist)} м`
 				w.hp.Size = UDim2.fromScale(math.clamp(((model:GetAttribute("Health") or 100) :: number) / ((model:GetAttribute("MaxHealth") or 100) :: number), 0, 1), 1)
 			end
+			local flare = model:GetAttribute("FlareUntil")
+			if w.box.Visible and not safe and dist < Config.LockRange and not (typeof(flare) == "number" and flare > workspace:GetServerTimeNow()) then
+				offerLock(other.UserId, Vector2.new(screen.X, screen.Y), ePos)
+			end
 			if not safe then
 				updateLead(w, ePos, body.AssemblyLinearVelocity, myPos, myV)
 			end
@@ -487,6 +603,83 @@ local function placeArrow(w: Widgets, screen: Vector3, behind: boolean)
 	w.arrow.Visible = true
 end
 
+-- ===== look of the sight: a white circle with a dot; it fills with red while the lock is made =====
+local DARK = Color3.fromRGB(20, 28, 40)
+local function ringFrame(parent: Instance, color: Color3, z: number): (Frame, UIStroke)
+	local f = Instance.new("Frame")
+	f.AnchorPoint = Vector2.new(0.5, 0.5)
+	f.BackgroundTransparency = 1
+	f.ZIndex = z
+	f.Parent = parent
+	corner(f, 0.5)
+	return f, stroke(f, color, 4)
+end
+local lockRing = Instance.new("Frame")
+lockRing.Name = "LockRing"
+lockRing.AnchorPoint = Vector2.new(0.5, 0.5)
+lockRing.BackgroundTransparency = 1
+lockRing.Parent = gui
+local darkRing, darkLine = ringFrame(lockRing, DARK, 1) -- keeps the circle visible on white clouds
+darkLine.Transparency = 0.5
+local whiteRing, whiteLine = ringFrame(lockRing, Color3.new(1, 1, 1), 2)
+whiteRing.BackgroundColor3 = RED
+-- the red part grows clockwise: two halves, each shows a turned half of a red circle
+local halves = {}
+for k = 1, 2 do
+	local clip = Instance.new("Frame")
+	clip.AnchorPoint = Vector2.new(if k == 1 then 0 else 1, 0.5)
+	clip.Position = UDim2.fromScale(0.5, 0.5)
+	clip.Size = UDim2.fromScale(0.5, 1)
+	clip.BackgroundTransparency = 1
+	clip.ClipsDescendants = true
+	clip.ZIndex = 3
+	clip.Parent = lockRing
+	local ring, line = ringFrame(clip, RED, 3)
+	ring.Position = UDim2.fromScale(if k == 1 then 0 else 1, 0.5)
+	local grad = Instance.new("UIGradient")
+	local a, b = if k == 1 then 0 else 1, if k == 1 then 1 else 0
+	grad.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, a), NumberSequenceKeypoint.new(0.499, a),
+		NumberSequenceKeypoint.new(0.501, b), NumberSequenceKeypoint.new(1, b),
+	})
+	grad.Parent = line
+	halves[k] = { clip = clip, ring = ring, line = line, grad = grad }
+end
+local lockText = textLabel(gui, UDim2.fromScale(0.36, 0.045), UDim2.new(), Color3.new(1, 1, 1), 20)
+lockText.AnchorPoint = Vector2.new(0.5, 1)
+
+local function drawReticle()
+	local on = gunCross.Visible
+	lockRing.Visible = on
+	lockText.Visible = on and lock.id ~= nil
+	if not on then
+		return
+	end
+	local d = math.round(aim.ring * 2)
+	local thick = math.clamp(math.round(aim.ring * 0.05), 3, 6)
+	lockRing.Position = UDim2.fromOffset(aim.cross.X, aim.cross.Y)
+	lockRing.Size = UDim2.fromOffset(d + 24, d + 24)
+	local size = UDim2.fromOffset(d, d)
+	darkRing.Position, whiteRing.Position = UDim2.fromScale(0.5, 0.5), UDim2.fromScale(0.5, 0.5)
+	darkRing.Size, darkLine.Thickness = UDim2.fromOffset(d - 3, d - 3), thick + 3
+	whiteRing.Size, whiteLine.Thickness = size, thick
+	whiteLine.Color = if lock.done then RED else Color3.new(1, 1, 1)
+	whiteRing.BackgroundTransparency = if lock.done then 0.88 else 1
+
+	local part = if lock.id then math.clamp(lock.held / Config.LockTime, 0, 1) else 0
+	for k, h in halves do
+		local own = math.clamp(part * 2 - (k - 1), 0, 1)
+		h.clip.Visible = own > 0
+		h.ring.Size, h.line.Thickness = size, thick
+		h.grad.Rotation = own * 180
+	end
+	if lockText.Visible then
+		lockText.Position = UDim2.fromOffset(aim.cross.X, aim.cross.Y - aim.ring - 10)
+		lockText.Text = if lock.done then (if flareButton.Visible then "ЗАХВАТ! ПУСКАЙ РАКЕТУ" else "ЗАХВАТ! РАКЕТА (R)") else "ДЕРЖИ В КРУГЕ"
+		lockText.TextColor3 = if lock.done then RED else Color3.new(1, 1, 1)
+	end
+end
+
 local function updateHud(dt: number)
 	local jet = jetsFolder:FindFirstChild("Jet_" .. player.UserId) :: Model?
 	if jet and not jet.PrimaryPart then
@@ -514,7 +707,7 @@ local function updateHud(dt: number)
 	end
 
 	-- spawn tracers for everyone shooting
-	local function shooterTick(model: Model, firing: boolean, spreadDeg: number, color: Color3)
+	local function shooterTick(model: Model, firing: boolean, spreadDeg: number, color: Color3, look: Vector3?)
 		local interval = 1 / (if model:GetAttribute("IsBot") then Config.BotFireRate else Config.FireRate)
 		local body = model.PrimaryPart
 		if not firing or not body then
@@ -524,12 +717,14 @@ local function updateHud(dt: number)
 		local cd = (tracerCooldown[model] or 0) - dt
 		while cd <= 0 do
 			cd += interval
-			spawnTracer(body, velocityOf(model), spreadDeg, color)
+			spawnTracer(body, velocityOf(model), spreadDeg, color, look)
 		end
 		tracerCooldown[model] = cd
 	end
 	if jet then
-		shooterTick(jet, localFiring, Config.PlayerSpreadDeg, Color3.fromRGB(255, 220, 120))
+		local bent = if aim.wanted and aim.angle < math.rad(Config.AssistDeg) and jet.PrimaryPart
+			then AimMath.Turn(jet.PrimaryPart.CFrame.LookVector, aim.wanted, math.rad(Config.AssistMostDeg)) else nil
+		shooterTick(jet, localFiring, Config.PlayerSpreadDeg, Color3.fromRGB(255, 220, 120), bent)
 	end
 	for _, other in ipairs(jetsFolder:GetChildren()) do
 		if other ~= jet and other:IsA("Model") then
@@ -543,6 +738,9 @@ local function updateHud(dt: number)
 	end
 
 	if not jet then
+		if lock.id then
+			dropLock()
+		end
 		for model, w in pairs(widgets) do
 			destroyWidgets(w)
 			widgets[model] = nil
@@ -577,7 +775,7 @@ local function updateHud(dt: number)
 	gunCross.Position = UDim2.fromOffset(gs.X, gs.Y)
 
 	-- enemies
-	local seen: { [Instance]: boolean } = {}
+	local seen: { [any]: boolean } = {}
 	local flatLook = Vector3.new(myCf.LookVector.X, 0, myCf.LookVector.Z)
 	if flatLook.Magnitude < 0.05 then
 		flatLook = Vector3.new(myCf.UpVector.X, 0, myCf.UpVector.Z) * -math.sign(myCf.LookVector.Y)
@@ -585,7 +783,24 @@ local function updateHud(dt: number)
 	flatLook = flatLook.Unit
 	local flatRight = Vector3.new(-flatLook.Z, 0, flatLook.X)
 
+	aim.look, aim.cross = myCf.LookVector, Vector2.new(gs.X, gs.Y)
+	aim.ring = math.tan(math.rad(Config.LockDeg)) / math.tan(math.rad(camera.FieldOfView / 2)) * camera.ViewportSize.Y / 2
+	aim.wanted, aim.angle = nil, math.huge
 	updatePlayers(seen, myPos, body.AssemblyLinearVelocity, flatRight, flatLook)
+	updateLock(myPos, dt)
+	drawReticle()
+
+	local touch = flareButton.Visible
+	local threat = player:GetAttribute("Threat")
+	threatLabel.Visible = typeof(threat) == "number"
+	if threatLabel.Visible then
+		threatLabel.Text = `РАКЕТА {threat} м · {if threat < Config.DodgeRange then "РЕЗКО ПОВЕРНИ!" else "ЛОВУШКИ" .. (if touch then "" else " (Q)")}`
+		threatLabel.TextColor3 = if os.clock() % 0.4 < 0.2 then RED else Color3.new(1, 1, 1)
+	end
+	local flaresLeft = (player:GetAttribute("Flares") or 0) :: number
+	flareLabel.Text = (if touch then "Ловушки " else "Ловушки (Q) ") .. string.rep("●", flaresLeft) .. string.rep("○", Config.FlareCharges - flaresLeft)
+	flareLabel.TextColor3 = if flaresLeft > 0 then Color3.new(1, 1, 1) else RED
+	flareButton.Text = `ЛОВУШКИ {flaresLeft}`
 	local safe = safeLeft(jet)
 	safeLabel.Visible = safe > 0
 	if safe > 0 then

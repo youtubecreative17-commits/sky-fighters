@@ -117,7 +117,12 @@ local function fire()
 	end
 	lastFire = now
 	-- the same direction as the green cross of the gun
-	FireRocket:FireServer((body.CFrame.LookVector * CombatConfig.BulletSpeed + body.AssemblyLinearVelocity).Unit)
+	-- with a finished lock (CombatClient) the rocket follows the enemy, then a new lock is needed
+	local prey = player:GetAttribute("LockId")
+	FireRocket:FireServer((body.CFrame.LookVector * CombatConfig.BulletSpeed + body.AssemblyLinearVelocity).Unit, prey)
+	if prey then
+		player:SetAttribute("LockId", nil)
+	end
 end
 
 local held = false

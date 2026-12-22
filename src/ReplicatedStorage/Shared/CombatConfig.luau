@@ -15,13 +15,41 @@ local CombatConfig = {
 	MuzzleOffset = Vector3.new(0, -0.5, -18),
 
 	-- Player against player
-	RocketDamage = 100,        -- a rocket that reaches a jet
+	RocketDamage = 75,         -- two rockets shoot a jet down, after the first one it burns
+	-- Lock: the enemy stays in the ring around the cross, then the next rocket follows him
+	LockTime = 1,              -- seconds
+	LockRange = 2500,
+	LockDeg = 9,              -- radius of the ring
+	LockKeep = 1.5,            -- a finished lock holds in a ring this much wider
+	LockServerDeg = 22,        -- the server checks with a margin for the ping
+	LockServerTime = 0.65,
+	-- Help for the gun: the nose is close to the right direction, bullets turn a little towards it
+	AssistDeg = 4.5,
+	AssistMostDeg = 2.5,
+	-- Defence
+	FlareCharges = 2,
+	FlareReload = 12,          -- seconds for one charge
+	FlareRange = 1500,         -- rockets closer than this lose the jet
+	FlareTime = 2,             -- seconds without a new lock
+	DodgeRange = 900,          -- a sharp turn works when the rocket is closer than this
+	DodgeTurn = 0.6,           -- rad/s
+	DodgeTime = 0.3,           -- seconds of such a turn
 	RocketJetRadius = 8,       -- added to JetRadius
 	JetRadius = 14,            -- hit sphere of a jet
 	SafeAfterTakeoff = 10,     -- seconds of protection after the start, ends with the first shot
 	ViewDelay = 0.05,          -- how late a client shows the other jets, besides its ping
 	MaxRewind = 0.4,           -- the most a shot may look into the past, seconds
 	RadarInterval = 0.33,      -- how often the server sends places of far players
+
+	-- Peaceful bot for trying the weapons alone (TestBotService)
+	TestBotId = -777,          -- stands in the place of a user id
+	TestBotName = "Бот",
+	TestBotSpeed = 260,
+	TestBotRadius = 900,       -- it flies in a circle
+	TestBotAhead = 1300,       -- the circle appears this far in front of the player
+	TestBotSafe = 5,           -- seconds of protection after it appears
+	TestBotRespawn = 3,
+	TestBotRocketRange = 3500,
 
 	-- Health
 	PlayerMaxHealth = 100,

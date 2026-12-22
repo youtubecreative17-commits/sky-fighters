@@ -5,10 +5,18 @@ local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Debris = game:GetService("Debris")
+local ContentProvider = game:GetService("ContentProvider")
 local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("TargetConfig"))
 local RocketFx = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("RocketFx") :: RemoteEvent
+
+-- ruins of an objective that is under fire are downloaded before they appear (TargetService)
+ReplicatedStorage:WaitForChild("TargetWarm").ChildAdded:Connect(function(looks)
+	pcall(function()
+		ContentProvider:PreloadAsync({ looks })
+	end)
+end)
 
 local PHONE = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
 local RATE = if PHONE then 0.5 else 1
@@ -124,7 +132,7 @@ local function debris(pos: Vector3, size: number, count: number)
 end
 
 -- ===== rockets =====
-type Shown = { part: BasePart, pos: Vector3, dir: Vector3, speed: number, left: number }
+type Shown = { part: BasePart, pos: Vector3, dir: Vector3, speed: number, left: number, prey: number? } -- prey: user id of the jet it follows
 local flying: { [number]: Shown } = {}
 
 local function rocketPart(pos: Vector3, dir: Vector3): BasePart
@@ -158,9 +166,56 @@ local function finish(s: Shown)
 	Debris:AddItem(s.part, 1.6) -- the trail melts away
 end
 
-RocketFx.OnClientEvent:Connect(function(what, id, pos, a, speed)
+-- burning flares fall behind a jet
+local function flares(pos: Vector3, velocity: Vector3)
+	for i = 1, 8 do
+		task.delay((i - 1) * 0.07, function()
+			local p = Instance.new("Part")
+			p.Shape, p.Size = Enum.PartType.Ball, Vector3.new(1.6, 1.6, 1.6)
+			p.Color, p.Material = C(255, 225, 150), Enum.Material.Neon
+			p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = false, false, false, false
+			p.Position = pos + velocity * (i - 1) * 0.07 + Vector3.new(0, -5, 0)
+			local at = Instance.new("Attachment")
+			at.Parent = p
+			emitter(at, {
+				Texture = FIRE, Color = ColorSequence.new(C(255, 220, 140)), Size = seq(0, 6, 1, 1), Transparency = seq(0, 0, 1, 1), Lifetime = NumberRange.new(0.15, 0.3), Speed = NumberRange.new(0, 6),
+				SpreadAngle = Vector2.new(180, 180), LightEmission = 1, LightInfluence = 0, Brightness = 5, Rate = 50 * RATE, Enabled = true,
+			})
+			emitter(at, {
+				Texture = SMOKE, Color = ColorSequence.new(C(240, 240, 240)), Size = seq(0, 2, 1, 9), Transparency = seq(0, 0.35, 1, 1), Lifetime = NumberRange.new(0.8, 1.4), Speed = NumberRange.new(0, 3),
+				SpreadAngle = Vector2.new(180, 180), Rate = 30 * RATE, Enabled = true,
+			})
+			p.Parent = folder
+			local side = if i % 2 == 0 then 1 else -1
+			local right = velocity:Cross(Vector3.yAxis)
+			right = if right.Magnitude > 1 then right.Unit else Vector3.xAxis
+			p.AssemblyLinearVelocity = velocity * 0.45 + right * side * math.random(50, 110) + Vector3.new(0, -math.random(20, 60), 0)
+			Debris:AddItem(p, 2.4)
+		end)
+	end
+end
+
+local me = game:GetService("Players").LocalPlayer
+local jets = workspace:WaitForChild("Jets")
+
+RocketFx.OnClientEvent:Connect(function(what, id, pos, a, speed, prey)
+	if what == "steer" or what == "lost" then
+		local s = flying[id]
+		if s then
+			-- a soft correction, the rocket must not jump
+			s.pos = s.pos:Lerp(pos, 0.5)
+			s.dir, s.speed = a, speed
+			if what == "lost" then
+				s.prey = nil
+			end
+		end
+		return
+	elseif what == "flares" then
+		flares(pos, a)
+		return
+	end
 	if what == "launch" then
-		flying[id] = { part = rocketPart(pos, a), pos = pos, dir = a, speed = speed, left = Config.Life + 1 }
+		flying[id] = { part = rocketPart(pos, a), pos = pos, dir = a, speed = speed, left = Config.Life + 3, prey = prey }
 	elseif what == "hit" then
 		local s = flying[id]
 		if s then
@@ -299,15 +354,32 @@ for _, t in CollectionService:GetTagged("CoinTarget") do
 end
 
 local nextCheck = 0
+local shownThreat: number? = nil
 RunService.Heartbeat:Connect(function(dt)
+	local threat = math.huge -- the closest rocket that follows me
 	for id, s in flying do
-		s.pos, s.dir, s.speed = Config.Step(s.pos, s.dir, s.speed, dt)
+		local jet = s.prey and jets:FindFirstChild("Jet_" .. s.prey) :: Model?
+		local body = jet and jet.PrimaryPart
+		if body then
+			s.pos, s.dir, s.speed = Config.Home(s.pos, s.dir, s.speed, body.Position, body.AssemblyLinearVelocity, dt)
+			if s.prey == me.UserId then
+				threat = math.min(threat, (body.Position - s.pos).Magnitude)
+			end
+		else
+			s.pos, s.dir, s.speed = Config.Step(s.pos, s.dir, s.speed, dt)
+		end
 		s.part.CFrame = CFrame.lookAt(s.pos, s.pos + s.dir)
 		s.left -= dt
 		if s.left <= 0 then
 			flying[id] = nil
 			finish(s)
 		end
+	end
+	-- the warning on the screen is drawn by CombatClient
+	local shown = if threat < math.huge then math.ceil(threat / 20) * 20 else nil
+	if shown ~= shownThreat then
+		shownThreat = shown
+		me:SetAttribute("Threat", shown)
 	end
 	nextCheck -= dt
 	if nextCheck <= 0 and workspace.CurrentCamera then
