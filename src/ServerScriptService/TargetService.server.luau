@@ -9,6 +9,8 @@ local ServerScriptService = game:GetService("ServerScriptService")
 
 local Config = require(ReplicatedStorage.Shared.TargetConfig)
 local Coins = require(ServerScriptService.Coins)
+local Combat = require(ServerScriptService.Combat)
+local CombatConfig = require(ReplicatedStorage.Shared.CombatConfig)
 
 local remotes = ReplicatedStorage.Remotes
 local function remote(name: string): RemoteEvent
@@ -24,7 +26,34 @@ local FireRocket = remote("FireRocket") -- client -> server: direction of the cr
 local RocketFx = remote("RocketFx") -- server -> clients: launches and hits
 local TargetNotify = remote("TargetNotify") -- server -> one player: hits and coins
 
-local looks = ReplicatedStorage:WaitForChild("TargetStates")
+-- The looks lie on the server: 1700 models of ruins made every phone wait before the game started.
+-- After the first hit on an objective its looks are put into TargetWarm for a while, TargetFx
+-- downloads them there, so the ruins are ready when they are needed.
+local looks = game:GetService("ServerStorage"):WaitForChild("TargetStates")
+local warmFolder = Instance.new("Folder")
+warmFolder.Name = "TargetWarm"
+warmFolder.Parent = ReplicatedStorage
+local WARM_TIME = 90
+
+local function warm(target: Model)
+	if warmFolder:FindFirstChild(target.Name) then
+		return
+	end
+	local set = looks:FindFirstChild(target.Name)
+	if not set then
+		return
+	end
+	local copy = Instance.new("Folder")
+	copy.Name = target.Name
+	for _, look in { "Damaged", "Destroyed" } do
+		local source = set:FindFirstChild(look)
+		if source then
+			source:Clone().Parent = copy
+		end
+	end
+	copy.Parent = warmFolder
+	task.delay(WARM_TIME, copy.Destroy, copy)
+end
 local jets = workspace:WaitForChild("Jets")
 local parked = workspace:WaitForChild("ParkedJets")
 
@@ -135,6 +164,7 @@ function damage(target: Model, amount: number, player: Player)
 	if not life or life.dead then
 		return
 	end
+	warm(target)
 	local health = (target:GetAttribute("Health") or 0) :: number
 	local max = (target:GetAttribute("MaxHealth") or 1) :: number
 	local real = math.min(amount, health)
@@ -206,6 +236,7 @@ FireRocket.OnServerEvent:Connect(function(player, wanted)
 	if typeof(wanted) ~= "Vector3" or wanted ~= wanted or math.abs(wanted.Magnitude - 1) > 0.05 or wanted:Dot(look) < MAX_TURN then
 		wanted = look
 	end
+	Combat.DropProtection(jet) -- who shoots can be shot
 	rack.last = now
 	rack.ammo -= 1
 	rack.rail = rack.rail % #Config.Rails + 1
@@ -260,6 +291,17 @@ RunService.Heartbeat:Connect(function(dt)
 		r.life -= dt
 		local hit = workspace:Spherecast(from, Config.RocketRadius, r.pos - from, rayParams)
 		local point: Vector3? = hit and hit.Position
+		-- another player's jet on the way, closer than the ground or a building
+		local enemy, at = nil :: Model?, nil :: Vector3?
+		if r.player.Parent then
+			enemy, at = Combat.HitJet(from, point or r.pos, CombatConfig.RocketJetRadius, r.player)
+		end
+		if enemy and at then
+			RocketFx:FireAllClients("hit", r.id, at, "target")
+			Combat.ApplyDamage(enemy, CombatConfig.RocketDamage, r.player)
+			table.remove(rockets, i)
+			continue
+		end
 		if not point and r.pos.Y < 0 then
 			point = Vector3.new(r.pos.X, 0, r.pos.Z)
 		end

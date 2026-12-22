@@ -10,9 +10,18 @@ local CombatConfig = {
 	BotFireRate = 8,           -- bots shoot slower than players
 	PlayerBulletRadius = 8,    -- generous hit sphere for phone players
 	BotBulletRadius = 3,
-	PlayerDamage = 6,          -- per hit on a bot
+	PlayerDamage = 6,          -- per hit on a bot or a player
 	BotDamage = 1.5,             -- per hit on a player
 	MuzzleOffset = Vector3.new(0, -0.5, -18),
+
+	-- Player against player
+	RocketDamage = 100,        -- a rocket that reaches a jet
+	RocketJetRadius = 8,       -- added to JetRadius
+	JetRadius = 14,            -- hit sphere of a jet
+	SafeAfterTakeoff = 10,     -- seconds of protection after the start, ends with the first shot
+	ViewDelay = 0.05,          -- how late a client shows the other jets, besides its ping
+	MaxRewind = 0.4,           -- the most a shot may look into the past, seconds
+	RadarInterval = 0.33,      -- how often the server sends places of far players
 
 	-- Health
 	PlayerMaxHealth = 100,

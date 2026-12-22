@@ -14,6 +14,21 @@ local CrashEvent = ReplicatedStorage.Remotes.JetCrash :: RemoteEvent
 local ReadyEvent = ReplicatedStorage.Remotes.ClientReady :: RemoteEvent
 local template = ServerStorage:WaitForChild("JetTemplate") :: Model
 
+-- copies of the jets for the loading screen: a client can download only what it can see
+local loadFirst = Instance.new("Folder")
+loadFirst.Name = "LoadFirst"
+for _, name in { "JetTemplate", "BotTemplate" } do
+	local source = ServerStorage:FindFirstChild(name)
+	for _, d in if source then source:GetDescendants() else {} do
+		if d:IsA("MeshPart") then
+			local copy = d:Clone()
+			copy:ClearAllChildren()
+			copy.Parent = loadFirst
+		end
+	end
+end
+loadFirst.Parent = ReplicatedStorage
+
 local jetsFolder = workspace:FindFirstChild("Jets") or Instance.new("Folder")
 jetsFolder.Name = "Jets"
 jetsFolder.Parent = workspace
@@ -42,6 +57,7 @@ local CATAPULTS = {
 local spawnChoice: { [Player]: string } = {} -- "Airfield" | "Air" | "Carrier"
 
 local activeJets: { [Player]: Model } = {}
+local landed: { [Model]: boolean } = {} -- stood at the base: the next take-off is protected
 local crashing: { [Player]: boolean } = {}
 local lastCrashReport: { [Player]: number } = {}
 local readyPlayers: { [Player]: boolean } = {}
@@ -86,6 +102,7 @@ local function destroyJet(player: Player)
 	local jet = activeJets[player]
 	activeJets[player] = nil
 	if jet then
+		landed[jet] = nil
 		jet:Destroy()
 	end
 end
@@ -183,8 +200,10 @@ local function spawnJet(player: Player, character: Model)
 	else
 		local x = math.random(-300, 300)
 		jet:PivotTo(CFrame.new(x, Config.SpawnHeight, Config.SpawnZ))
+		Combat.Protect(jet, CombatConfig.SafeAfterTakeoff)
 		jet.Parent = jetsFolder
 	end
+	landed[jet] = onGround or nil
 
 	for _, d in ipairs(character:GetDescendants()) do
 		if d:IsA("BasePart") then
@@ -265,6 +284,7 @@ CrashEvent.OnServerEvent:Connect(function(player, what)
 end)
 
 -- Safe zone and repair at the base.
+local LANDED_SPEED = 60
 function updateBase(jet: Model, body: BasePart, dt: number)
 	local l = RUNWAY:PointToObjectSpace(body.Position)
 	local inside = math.abs(l.X + 130) < Airfield.BaseHalfX and math.abs(l.Z) < Airfield.BaseHalfZ
@@ -278,12 +298,20 @@ function updateBase(jet: Model, body: BasePart, dt: number)
 		jet:SetAttribute("OnCarrier", onCarrier)
 	end
 	if jet.Parent == parkedFolder then
+		if body.AssemblyLinearVelocity.Magnitude < LANDED_SPEED then
+			landed[jet] = true
+		end
 		if not inside or l.Y > Airfield.AirborneAbove then
+			if landed[jet] then -- a low pass over the runway gives no extra protection
+				landed[jet] = nil
+				Combat.Protect(jet, CombatConfig.SafeAfterTakeoff)
+			end
 			jet.Parent = jetsFolder
 			return
 		end
 	elseif inside and l.Y < Airfield.ParkedBelow then
 		Combat.SetFiring(jet, false)
+		Combat.DropProtection(jet) -- the base itself protects
 		jet.Parent = parkedFolder
 	end
 	if jet.Parent ~= parkedFolder or body.AssemblyLinearVelocity.Magnitude > Airfield.RepairMaxSpeed then
@@ -365,7 +393,16 @@ ReadyEvent.OnServerEvent:Connect(function(player, choice)
 		return
 	end
 	readyPlayers[player] = true
-	player:LoadCharacter()
+	-- the ground of the start has to be there before the jet stands on it
+	local start = focusFor(spawnChoice[player])
+	if start then
+		pcall(function()
+			player:RequestStreamAroundAsync(start.Position, 5)
+		end)
+	end
+	if player.Parent then
+		player:LoadCharacter()
+	end
 end)
 
 -- A jet standing on the carrier deck asks to be put on a free catapult. The client owns
