@@ -53,19 +53,34 @@ task.spawn(function()
 end)
 
 -- ===== own jet =====
-type Engine = { roar: Kit.Loop, low: Kit.Loop }
+type Engine = { { loop: Kit.Loop, layer: Config.Layer } }
+-- the whole engine goes through one filter: dull at idle, open at full throttle
+local tone = Instance.new("AudioFilter")
+tone.FilterType = Enum.AudioFilterType.Lowpass12dB
+tone.Frequency = 4000
+tone.Parent = Kit.Bus
+do
+	local w = Instance.new("Wire")
+	w.SourceInstance, w.TargetInstance = tone, Kit.Bus
+	w.Parent = tone
+end
 local set = Config.EngineSet
 local function makeEngine(index: number): Engine
-	local s = Config.EngineSets[index]
-	return { roar = Kit.Loop(s.Roar, Kit.Bus), low = Kit.Loop(s.Low, Kit.Bus) }
+	local made: Engine = {}
+	for _, layer in Config.EngineSets[index].Layers do
+		table.insert(made, { loop = Kit.Loop(layer.Clip, tone), layer = layer })
+	end
+	return made
 end
 local engine = makeEngine(set)
-local whine = Kit.Loop(Config.Whine, Kit.Bus)
+local wind = Kit.Loop(Config.Wind, Kit.Bus)
 local burner = Kit.Loop(Config.Afterburner, Kit.Bus)
 local gun = Kit.Loop(Config.Gun, Kit.Bus)
 local power, burn, alive, duck = 0, 0, 0, 1
 local myPlace = Vector3.zero -- where my jet was last
 local burning, shooting = false, false
+local lastFrame: CFrame? = nil
+local rush = 0 -- how strong the air is
 
 local function approach(value: number, goal: number, rate: number, dt: number): number
 	return value + (goal - value) * (1 - math.exp(-dt * rate))
@@ -74,15 +89,28 @@ end
 local function ownJet(dt: number)
 	local jet = (jetsFolder:FindFirstChild(MY_NAME) or parkedFolder:FindFirstChild(MY_NAME)) :: Model?
 	local on = jet ~= nil and jet:GetAttribute("Sinking") ~= true
-	local throttle, wantBurn = 0, false
+	local throttle, wantBurn, air = 0, false, 0
+	local frame: CFrame? = nil
 	if jet and on then
 		flown = true
 		if jet.PrimaryPart then
-			myPlace = jet.PrimaryPart.Position
+			local now = jet.PrimaryPart.CFrame
+			frame = now
+			myPlace = now.Position
+			if lastFrame then
+				local speed = (now.Position - lastFrame.Position).Magnitude / dt
+				local turn = now.LookVector:Angle(lastFrame.LookVector) / dt
+				if speed < 1500 then
+					local s = math.clamp(speed / 500, 0, 1.3)
+					air = s * s * (0.6 + 0.7 * math.clamp(turn, 0, 1.2))
+				end
+			end
 		end
 		throttle = (jet:GetAttribute("Throttle") or 0) :: number
 		wantBurn = jet:GetAttribute("Afterburner") == true and throttle > 0.02
 	end
+	lastFrame = frame
+	rush = approach(rush, air, 3, dt)
 	-- the turbine needs time to spin up
 	power = approach(power, throttle, 2.2, dt)
 	burn = approach(burn, if wantBurn then 1 else 0, if wantBurn then 6 else 3, dt)
@@ -94,9 +122,16 @@ local function ownJet(dt: number)
 		Kit.Play(Config.Ignite)
 	end
 	burning = wantBurn
-	engine.roar:Set(loud * (0.1 + 0.75 * power ^ 1.1 + 0.15 * burn), 0.7 + 0.32 * power + 0.06 * burn)
-	engine.low:Set(loud * (0.15 + 0.6 * power + 0.25 * burn), 0.75 + 0.3 * power)
-	whine:Set(loud * (1 - 0.75 * power), 0.8 + 0.7 * power)
+	-- hot gas is never even: the roar swells and drops a little all the time
+	local t = os.clock()
+	local uneven = 1 + 0.22 * math.noise(t * 1.3, 3.7) + 0.16 * math.noise(t * 5.1, 9.2)
+	tone.Frequency = 3500 + 12500 * math.max(power, burn) ^ 1.4
+	for _, part in engine do
+		local mix, turn = part.layer.Mix, part.layer.Turn
+		local v = if power < 0.5 then mix[1] + (mix[2] - mix[1]) * power * 2 else mix[2] + (mix[3] - mix[2]) * (power * 2 - 1)
+		part.loop:Set(loud * uneven * v * (1 + Config.EngineBurn * burn), turn[1] + (turn[2] - turn[1]) * power + 0.02 * burn)
+	end
+	wind:Set(loud * rush, 0.85 + 0.35 * math.min(rush, 1))
 	burner:Set(loud * burn, 0.85 + 0.1 * power)
 
 	gun:Set(if fire then 1 else 0, 1)
@@ -132,10 +167,9 @@ end
 
 local function listen(model: Model, body: BasePart)
 	local filter, emitter = Kit.Emitter(body, Config.JetNear, Config.JetFar)
-	local s = Config.EngineSets[1]
 	heard[model] = {
 		model = model, filter = filter, emitter = emitter,
-		roar = Kit.Loop(s.Roar, filter), low = Kit.Loop(s.Low, filter), gun = Kit.Loop(Config.Gun, filter),
+		roar = Kit.Loop(Config.JetRoar, filter), low = Kit.Loop(Config.JetLow, filter), gun = Kit.Loop(Config.Gun, filter),
 		last = body.Position, speed = Vector3.zero, level = 0, firing = false, passAt = 0,
 	}
 end
@@ -336,8 +370,9 @@ if RunService:IsStudio() then
 			return
 		end
 		set = set % #Config.EngineSets + 1
-		engine.roar:Destroy()
-		engine.low:Destroy()
+		for _, part in engine do
+			part.loop:Destroy()
+		end
 		engine = makeEngine(set)
 		pcall(function()
 			game:GetService("StarterGui"):SetCore("SendNotification", { Title = `Двигатель {set}`, Text = Config.EngineSets[set].Name, Duration = 3 })

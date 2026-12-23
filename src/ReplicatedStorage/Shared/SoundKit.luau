@@ -148,6 +148,8 @@ export type Loop = {
 -- Set must be called every frame while the loop is heard.
 function SoundKit.Loop(clip: Clip, target: Instance): Loop
 	local fade = clip.Fade
+	local grain = clip.Grain
+	local ends = { clip.To or 0, clip.To or 0 }
 	local players: { AudioPlayer } = {}
 	for i = 1, if fade then 2 else 1 do
 		local p = player(clip, folder)
@@ -162,6 +164,15 @@ function SoundKit.Loop(clip: Clip, target: Instance): Loop
 		players[i] = p
 	end
 	local current, playing = 1, false
+	local function begin(i: number)
+		players[i]:Play()
+		if grain then
+			local from = clip.From or 0
+			local at = from + math.random() * math.max((clip.To :: number) - from - grain, 0)
+			players[i].TimePosition = at
+			ends[i] = at + grain
+		end
+	end
 	local loop = {}
 	function loop.Set(_: Loop, volume: number, pitch: number)
 		local v = volume * clip.Volume * Config.Master
@@ -178,7 +189,7 @@ function SoundKit.Loop(clip: Clip, target: Instance): Loop
 		end
 		if not playing then
 			playing = true
-			players[current]:Play()
+			begin(current)
 		end
 		for _, p in players do
 			p.PlaybackSpeed = speed
@@ -188,17 +199,16 @@ function SoundKit.Loop(clip: Clip, target: Instance): Loop
 			return
 		end
 		local a, b = players[current], players[3 - current]
-		local to = clip.To :: number
 		if not a.IsPlaying and a.IsReady then
-			a:Play() -- a long hitch: the copy ran out
+			begin(current) -- a long hitch: the copy ran out
 		end
-		local left = to - a.TimePosition
+		local left = ends[current] - a.TimePosition
 		if left > fade then
 			a.Volume, b.Volume = v, 0
 			return
 		end
 		if not b.IsPlaying then
-			b:Play()
+			begin(3 - current)
 		end
 		local k = math.clamp(1 - left / fade, 0, 1)
 		a.Volume, b.Volume = v * math.cos(k * math.pi / 2), v * math.sin(k * math.pi / 2)

@@ -8,7 +8,9 @@ export type Clip = {
 	To: number?,
 	Fade: number?, -- loops only: two copies cross over this long, so the seam is not heard
 	Pitch: number?,
+	Grain: number?, -- loops with Fade only: every turn plays this many seconds from a random place, so nothing repeats
 }
+export type Layer = { Clip: Clip, Mix: { number }, Turn: { number } }
 
 local SoundConfig = {
 	Master = 1,
@@ -16,26 +18,42 @@ local SoundConfig = {
 	-- 10 seconds on our map, so it is faster here.
 	SpeedOfSound = 700, -- studs/s
 
-	-- own jet, heard from outside; the sets can be compared with the key V in Studio
+	-- own jet, heard from outside; the sets can be compared with the key V in Studio.
+	-- A set is several recordings at once. Mix = loudness at idle, half and full throttle;
+	-- Turn = playback speed at idle and at full throttle (a real jet gets louder, its tone hardly rises).
 	EngineSet = 1,
 	EngineSets = {
-		{ -- a steady jet roar with a deep layer below
-			Name = "Рёв турбины",
-			Roar = { Id = 82496091617037, Volume = 0.5 } :: Clip,
-			Low = { Id = 77862630063982, Volume = 0.8 } :: Clip,
+		{ -- pieces of real F-16 recordings over a deep rumble
+			Name = "Настоящий F-16",
+			Layers = {
+				{ Clip = { Id = 77475675886513, Volume = 1, From = 0, To = 8, Fade = 1, Grain = 4 }, Mix = { 0.35, 0.6, 0.8 }, Turn = { 0.88, 1 } },
+				{ Clip = { Id = 83759823232857, Volume = 1, From = 0, To = 8, Fade = 1, Grain = 4 }, Mix = { 0.12, 0.25, 0.3 }, Turn = { 0.88, 1.02 } },
+				{ Clip = { Id = 112759449225252, Volume = 1, From = 0, To = 8, Fade = 1, Grain = 4 }, Mix = { 0.4, 0.22, 0.12 }, Turn = { 0.75, 1.08 } },
+				{ Clip = { Id = 101718808775033, Volume = 1, From = 0.3, To = 4.8, Fade = 0.7, Grain = 2.4 }, Mix = { 0.14, 0.2, 0.05 }, Turn = { 0.95, 1.02 } },
+				{ Clip = { Id = 93574748731319, Volume = 1, From = 0.9, To = 3.4, Fade = 0.6, Grain = 1.8 }, Mix = { 0, 0.17, 0.2 }, Turn = { 0.95, 1.02 } },
+				{ Clip = { Id = 129640291835738, Volume = 1, From = 0.4, To = 5, Fade = 0.7, Grain = 2.4 }, Mix = { 0, 0.03, 0.28 }, Turn = { 0.95, 1.02 } },
+			},
 		},
-		{ -- the loudest part of a recorded fly-by
-			Name = "Запись истребителя",
-			Roar = { Id = 134867975503106, Volume = 0.42, From = 1.3, To = 4, Fade = 0.8 } :: Clip,
-			Low = { Id = 77862630063982, Volume = 0.6 } :: Clip,
+		{ -- core, exhaust and intake of one jet, recorded apart
+			Name = "Турбина, сопло и воздух",
+			Layers = {
+				{ Clip = { Id = 77475675886513, Volume = 1, From = 0, To = 8, Fade = 1, Grain = 4 }, Mix = { 0.4, 0.75, 0.95 }, Turn = { 0.88, 1 } },
+				{ Clip = { Id = 83759823232857, Volume = 1, From = 0, To = 8, Fade = 1, Grain = 4 }, Mix = { 0.22, 0.6, 0.9 }, Turn = { 0.88, 1.02 } },
+				{ Clip = { Id = 112759449225252, Volume = 1, From = 0, To = 8, Fade = 1, Grain = 4 }, Mix = { 0.55, 0.4, 0.3 }, Turn = { 0.75, 1.08 } },
+			},
 		},
-		{ -- PSE only
-			Name = "Глубокий гул",
-			Roar = { Id = 9114554564, Volume = 0.8, From = 0.8, To = 6, Fade = 1, Pitch = 1.35 } :: Clip,
-			Low = { Id = 9125970753, Volume = 1.6, From = 1, To = 54, Fade = 1.5 } :: Clip,
+		{ -- the first version (22 December)
+			Name = "Прежний рёв турбины",
+			Layers = {
+				{ Clip = { Id = 82496091617037, Volume = 0.5 }, Mix = { 0.1, 0.45, 0.85 }, Turn = { 0.7, 1.02 } },
+				{ Clip = { Id = 77862630063982, Volume = 0.8 }, Mix = { 0.15, 0.45, 0.75 }, Turn = { 0.75, 1.05 } },
+				{ Clip = { Id = 81641850793387, Volume = 1.7, From = 0.2, To = 6.3, Fade = 0.6 }, Mix = { 1, 0.62, 0.25 }, Turn = { 0.8, 1.5 } },
+			},
 		},
-	},
-	Whine = { Id = 81641850793387, Volume = 1.7, From = 0.2, To = 6.3, Fade = 0.6 } :: Clip, -- turbine at low throttle
+	} :: { { Name: string, Layers: { Layer } } },
+	EngineBurn = 0.18, -- the engine gets this much louder with the afterburner
+	-- air along the body: grows with the speed and in sharp turns
+	Wind = { Id = 112759449225252, Volume = 0.55, From = 0, To = 8, Fade = 1, Grain = 3.5, Pitch = 0.5 } :: Clip,
 	Afterburner = { Id = 9114554564, Volume = 0.55, From = 0.8, To = 6.4, Fade = 1 } :: Clip, -- PSE, burning gas
 	Duck = 0.6, -- own engine steps back while the gun fires or a rocket comes
 	Ignite = { Id = 9125577266, Volume = 0.7 } :: Clip, -- PSE, thump when the afterburner lights up
@@ -46,6 +64,8 @@ local SoundConfig = {
 	JetNear = 130, -- full volume up to here
 	JetFar = 5000,
 	JetVolume = 1.1,
+	JetRoar = { Id = 82496091617037, Volume = 0.5 } :: Clip,
+	JetLow = { Id = 77862630063982, Volume = 0.8 } :: Clip,
 	FlyBy = { -- At = second of the recording when the jet is the closest
 		{ Id = 99181880134494, Volume = 1, At = 1.1 },
 		{ Id = 106006741903011, Volume = 1, At = 0.85 },
