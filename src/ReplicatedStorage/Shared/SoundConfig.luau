@@ -113,12 +113,12 @@ local SoundConfig = {
 	Voice = { Text = "Missile! Missile!", VoiceId = "5", Volume = 5, Every = 3.2, Hush = { 0.3, 1.8 } }, -- Roblox text to speech
 
 	-- the voice in the cockpit, same as above; one warning at a time, the rocket goes first
-	PullUp = { Text = "Pull up! Pull up!", Every = 2.6, Seconds = 2.8, Hush = { 0.3, 1.8 } }, -- Seconds = time left until the ground
 	Stall = { Text = "Stall! Stall!", Every = 6, Hush = { 0.3, 1.8 } },
 	-- the ground is close: two tones in turn, until the nose is up again
 	GroundAlarm = { Id = 9113083397, Volume = 1.2, From = 0.4, To = 0.49, Hush = { 0.4, 0.5 } } :: Clip, -- PSE
 	GroundTones = { 0.5, 0.36 },
 	GroundEvery = 0.24,
+	GroundSeconds = 2.8, -- time left until the ground
 	-- no speed: the air tears off the wings and the whole body shakes (FlightClient shakes the picture)
 	Buffet = { Id = 9125689476, Volume = 7, From = 0, To = 2.2, Fade = 0.3, Grain = 1.3, Pitch = 0.8 } :: Clip, -- PSE, shaken aircraft aileron
 	BuffetLow = { Id = 77475675886513, Volume = 1.6, From = 0, To = 8, Fade = 1, Grain = 3, Pitch = 0.5 } :: Clip,
@@ -131,7 +131,7 @@ local SoundConfig = {
 	Seeker = { Id = 18910379256, Volume = 8, From = 0.2, To = 6.4, Fade = 0.4 } :: Clip, -- AIM-9 tone
 
 	-- wheels, deck, body
-	Gear = { Id = 9118971641, Volume = 2.8, From = 0.2, To = 3, Hush = { 0.45, 2.8 } } :: Clip, -- PSE, servo motor of a real B-17
+	Gear = { Id = 9125348047, Volume = 0.75, From = 0.6, To = 3.4, Pitch = 0.85, Hush = { 0.8, 3 } } :: Clip, -- PSE, soft electric motor
 	GearLock = { Id = 9116545827, Volume = 3.5, From = 2, To = 2.7, Hush = { 0.45, 0.6 } } :: Clip, -- PSE, heavy latch
 	Touch = { { Id = 9126103903, Volume = 1.5, From = 0.7, To = 1.15 }, { Id = 9126103903, Volume = 1.5, From = 1.5, To = 2.1 } } :: { Clip }, -- PSE, tyre chirp
 	Rolling = { Id = 77475675886513, Volume = 0.8, From = 0, To = 8, Fade = 1, Grain = 3, Pitch = 1.5 } :: Clip,

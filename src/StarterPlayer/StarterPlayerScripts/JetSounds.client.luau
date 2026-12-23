@@ -188,7 +188,6 @@ local function details(dt: number)
 	local gear, ground = jet:GetAttribute("Gear") == true, jet:GetAttribute("Ground") == true
 	if gear ~= myGear and not fresh then
 		Kit.Play(Config.Gear)
-		task.delay(2.6, Kit.Play, Config.GearLock)
 	end
 	myGear = gear
 	if ground and not myGround and not fresh then
@@ -443,7 +442,6 @@ local function speaker(text: string, id: string, volume: number, target: Instanc
 	return v
 end
 local voice = speaker(Config.Voice.Text, Config.Voice.VoiceId, Config.Voice.Volume, Kit.Bus)
-local pullUp = speaker(Config.PullUp.Text, Config.Voice.VoiceId, Config.Voice.Volume, Kit.Bus)
 local stall = speaker(Config.Stall.Text, Config.Voice.VoiceId, Config.Voice.Volume, Kit.Bus)
 
 -- a radio lets only the middle tones through
@@ -508,7 +506,7 @@ local function groundAhead(): boolean
 		return false
 	end
 	local v = myVelocity
-	local path = v * Config.PullUp.Seconds
+	local path = v * Config.GroundSeconds
 	if v.Y < -0.2 * v.Magnitude and myPlace.Y + path.Y < 0 then
 		return true
 	end
@@ -553,17 +551,11 @@ local function cockpit()
 	if quiet or me:GetAttribute("Threat") ~= nil or now < nextWarn or now < radioUntil then
 		return
 	end
-	local say, every, hush = nil, 0, nil
-	if lowNow then
-		say, every, hush = pullUp, Config.PullUp.Every, Config.PullUp.Hush
-	elseif now - stallSince > 0.4 then
-		say, every, hush = stall, Config.Stall.Every, Config.Stall.Hush
-	end
-	if say then
-		nextWarn = now + every
-		say.TimePosition = 0
-		say:Play()
-		Kit.Hush(hush)
+	if now - stallSince > 0.4 then
+		nextWarn = now + Config.Stall.Every
+		stall.TimePosition = 0
+		stall:Play()
+		Kit.Hush(Config.Stall.Hush)
 	end
 end
 
