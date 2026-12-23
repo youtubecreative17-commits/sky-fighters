@@ -1111,7 +1111,7 @@ end
 
 -- ===== camera & HUD =====
 -- camera shake: very high speed, afterburner, and hits (the jet's Health going down)
-local shakeHit, shakeStall, lastHealth = 0, 0, nil :: number?
+local shakeHit, shakeStall, shakeLow, lastHealth = 0, 0, 0, nil :: number?
 local function shake(dt: number, speed: number): CFrame
 	local amp = 0
 	if not grounded then
@@ -1124,6 +1124,9 @@ local function shake(dt: number, speed: number): CFrame
 	local stalled = not gearDown and jet ~= nil and jet:GetAttribute("Stall") == true
 	shakeStall += ((if stalled then 1 else 0) - shakeStall) * (1 - math.exp(-dt * 4))
 	amp += shakeStall * 0.9
+	-- the ground is straight ahead (JetSounds looks for it): a light tremble instead of an alarm
+	shakeLow += ((if player:GetAttribute("GroundAhead") then 1 else 0) - shakeLow) * (1 - math.exp(-dt * 6))
+	amp += shakeLow * 0.6
 	local h = jet and jet:GetAttribute("Health")
 	if typeof(h) == "number" then
 		if lastHealth and h < lastHealth - 0.5 then

@@ -516,10 +516,10 @@ local function groundAhead(): boolean
 end
 
 local nextWarn, nextLook, stallSince = 0, 0, math.huge
-local lowNow, nextTone, toneNumber, buffetLevel = false, 0, 0, 0
+local lowNow, buffetLevel = false, 0
 local buffet, buffetLow = Kit.Loop(Config.Buffet, Kit.Bus), Kit.Loop(Config.BuffetLow, Kit.Bus)
--- every frame: the alarm at the ground and the shaking without speed
-local function alarms(dt: number)
+-- every frame: the shaking without speed
+local function shaking(dt: number)
 	local now = os.clock()
 	local jet = jetsFolder:FindFirstChild(MY_NAME)
 	if not jet then
@@ -528,11 +528,7 @@ local function alarms(dt: number)
 	buffetLevel = approach(buffetLevel, if now - stallSince > 0.3 then 1 else 0, 5, dt)
 	buffet:Set(buffetLevel, 1)
 	buffetLow:Set(buffetLevel, 1)
-	if lowNow and now >= nextTone then
-		nextTone = now + Config.GroundEvery
-		toneNumber = toneNumber % #Config.GroundTones + 1
-		Kit.Play(Config.GroundAlarm, if now < radioUntil then 0.3 else 1, Config.GroundTones[toneNumber])
-	end
+	me:SetAttribute("GroundAhead", lowNow) -- FlightClient shakes the picture
 end
 local function cockpit()
 	local jet = jetsFolder:FindFirstChild(MY_NAME) :: Model?
@@ -626,7 +622,7 @@ RunService.Heartbeat:Connect(function(dt)
 	ownJet(dt)
 	details(dt)
 	cockpit()
-	alarms(dt)
+	shaking(dt)
 	if os.clock() > nextChoice then
 		nextChoice = os.clock() + 0.4
 		choose()

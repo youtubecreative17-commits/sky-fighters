@@ -114,10 +114,7 @@ local SoundConfig = {
 
 	-- the voice in the cockpit, same as above; one warning at a time, the rocket goes first
 	Stall = { Text = "Stall! Stall!", Every = 6, Hush = { 0.3, 1.8 } },
-	-- the ground is close: two tones in turn, until the nose is up again
-	GroundAlarm = { Id = 9113083397, Volume = 1.2, From = 0.4, To = 0.49, Hush = { 0.4, 0.5 } } :: Clip, -- PSE
-	GroundTones = { 0.5, 0.36 },
-	GroundEvery = 0.24,
+	-- the ground is close: no sound, the picture trembles a little (FlightClient)
 	GroundSeconds = 2.8, -- time left until the ground
 	-- no speed: the air tears off the wings and the whole body shakes (FlightClient shakes the picture)
 	Buffet = { Id = 9125689476, Volume = 7, From = 0, To = 2.2, Fade = 0.3, Grain = 1.3, Pitch = 0.8 } :: Clip, -- PSE, shaken aircraft aileron
