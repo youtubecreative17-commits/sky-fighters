@@ -1100,6 +1100,12 @@ local function step(dt: number)
 	if jet then -- heard by JetSounds, only on this client
 		jet:SetAttribute("Throttle", math.round(throttle * 50) / 50)
 		jet:SetAttribute("Afterburner", afterburner)
+		jet:SetAttribute("Gear", gearDown)
+		jet:SetAttribute("Ground", grounded)
+		jet:SetAttribute("Brake", airbrake > 0 and not auto)
+		jet:SetAttribute("Catapult", catapult ~= nil and catapult.state == "run")
+		jet:SetAttribute("Wire", arrest ~= nil)
+		jet:SetAttribute("Stall", not grounded and airTime > 2 and (math.abs(lastAlpha) > Config.StallAlpha or speed < Config.StallWarnSpeed))
 	end
 end
 

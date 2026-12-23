@@ -441,6 +441,7 @@ solid.IgnoreWater = true
 
 local function dropLock()
 	lock.id, lock.held, lock.done = nil, 0, false
+	player:SetAttribute("Seeker", 0)
 	if player:GetAttribute("LockId") ~= nil then
 		player:SetAttribute("LockId", nil)
 	end
@@ -484,6 +485,7 @@ local function updateLock(myPos: Vector3, dt: number)
 		end
 	end
 	lock.seen, lock.best, lock.bestOff = false, nil, math.huge
+	player:SetAttribute("Seeker", if lock.done then 2 elseif lock.id then 1 else 0) -- heard by JetSounds
 end
 
 -- places of the players who are too far to be streamed in, sent by RadarService

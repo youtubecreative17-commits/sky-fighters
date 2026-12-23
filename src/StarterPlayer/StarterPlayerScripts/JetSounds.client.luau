@@ -81,6 +81,11 @@ local myPlace = Vector3.zero -- where my jet was last
 local burning, shooting = false, false
 local lastFrame: CFrame? = nil
 local rush = 0 -- how strong the air is
+local mySpeed, myVelocity = 0, Vector3.zero
+local myGear, myGround, myBrake, myCatapult, myWire, boomed = false, false, false, false, false, true
+local airSince = 0
+local seekLevel, seekPitch = 0, 0.8
+local burning2, rolling, seeker = Kit.Loop(Config.Burning, Kit.Bus), Kit.Loop(Config.Rolling, Kit.Bus), Kit.Loop(Config.Seeker, Kit.Bus)
 local spin, zeroSince = 0, 0 -- turning of the turbine: 0 = stopped, 1 = runs
 
 local function approach(value: number, goal: number, rate: number, dt: number): number
@@ -102,8 +107,10 @@ local function ownJet(dt: number)
 				local speed = (now.Position - lastFrame.Position).Magnitude / dt
 				local turn = now.LookVector:Angle(lastFrame.LookVector) / dt
 				if speed < 1500 then
+					mySpeed = approach(mySpeed, speed, 10, dt)
+					myVelocity = (now.Position - lastFrame.Position) / dt
 					local s = math.clamp(speed / 350, 0, 1.1)
-					air = s ^ 1.5 * (0.6 + 0.7 * math.clamp(turn, 0, 1.2))
+					air = s ^ 1.5 * (0.6 + 0.7 * math.clamp(turn, 0, 1.2) + (if jet:GetAttribute("Brake") then 0.5 else 0))
 				end
 			end
 		end
@@ -153,6 +160,69 @@ local function ownJet(dt: number)
 	shooting = fire
 end
 
+-- ===== wheels, deck, seeker, barrier: everything else of my own jet =====
+local function onChange(now: boolean, before: boolean, sound: () -> ()): boolean
+	if now and not before then
+		sound()
+	end
+	return now
+end
+
+local function details(dt: number)
+	local jet = jetsFolder:FindFirstChild(MY_NAME) :: Model?
+	if not jet or jet:GetAttribute("Sinking") == true or jet:GetAttribute("Gear") == nil then
+		myGround, myBrake, myCatapult, myWire, boomed, airSince = true, false, false, false, true, os.clock()
+		myGear = true
+		burning2:Set(0, 1)
+		rolling:Set(0, 1)
+		seeker:Set(0, 1)
+		return
+	end
+	local now = os.clock()
+	local fresh = now - airSince < 1.5 -- the jet has just appeared: no sounds of things that "changed"
+	local gear, ground = jet:GetAttribute("Gear") == true, jet:GetAttribute("Ground") == true
+	if gear ~= myGear and not fresh then
+		Kit.Play(Config.Gear)
+		task.delay(2.6, Kit.Play, Config.GearLock)
+	end
+	myGear = gear
+	if ground and not myGround and not fresh then
+		local hard = math.clamp(mySpeed / 180, 0.4, 1.1)
+		Kit.Play(Kit.Any(Config.Touch), hard)
+		task.delay(0.12, Kit.Play, Kit.Any(Config.Touch), hard * 0.7, 0.92) -- the other wheel
+	end
+	myGround = ground
+	myBrake = onChange(jet:GetAttribute("Brake") == true, myBrake, function()
+		Kit.Play(Config.Airbrake)
+	end)
+	myCatapult = onChange(jet:GetAttribute("Catapult") == true, myCatapult, function()
+		Kit.Play(Config.GearLock)
+		Kit.Play(Config.Catapult)
+	end)
+	myWire = onChange(jet:GetAttribute("Wire") == true, myWire, function()
+		Kit.Play(Config.Wire)
+	end)
+	rolling:Set(if ground then math.clamp(mySpeed / 150, 0, 1) else 0, 0.7 + 0.5 * math.clamp(mySpeed / 200, 0, 1))
+
+	local health, most = jet:GetAttribute("Health"), jet:GetAttribute("MaxHealth")
+	local burns = typeof(health) == "number" and typeof(most) == "number" and health > 0 and health / most < Config.BurnAt
+	burning2:Set(if burns then 1 else 0, 1)
+
+	local seek = me:GetAttribute("Seeker")
+	seekLevel = approach(seekLevel, if seek == 2 then 1 elseif seek == 1 then 0.5 else 0, 12, dt)
+	seekPitch = approach(seekPitch, if seek == 2 then 1.3 else 0.78 + 0.06 * math.noise(now * 3), 14, dt)
+	seeker:Set(seekLevel, seekPitch)
+
+	if mySpeed < Config.BoomSpeed * 0.92 then
+		boomed = false
+	elseif mySpeed > Config.BoomSpeed and not boomed then
+		boomed = true
+		if Config.BoomOwn and not fresh then
+			Kit.Play(Kit.Any(Config.Boom), 0.8)
+		end
+	end
+end
+
 -- ===== other jets =====
 type Heard = {
 	model: Model,
@@ -166,6 +236,7 @@ type Heard = {
 	level: number,
 	firing: boolean,
 	passAt: number,
+	coming: boolean,
 }
 local heard: { [Model]: Heard } = {}
 
@@ -182,7 +253,7 @@ local function listen(model: Model, body: BasePart)
 	heard[model] = {
 		model = model, filter = filter, emitter = emitter,
 		roar = Kit.Loop(Config.JetRoar, filter), low = Kit.Loop(Config.JetLow, filter), gun = Kit.Loop(Config.Gun, filter),
-		last = body.Position, speed = Vector3.zero, level = 0, firing = false, passAt = 0,
+		last = body.Position, speed = Vector3.zero, level = 0, firing = false, passAt = 0, coming = false,
 	}
 end
 
@@ -269,6 +340,12 @@ local function otherJets(dt: number)
 		-- it will pass close by: the recorded fly-by has to be the loudest at that moment
 		local rel = h.speed - eyeSpeed
 		local now = os.clock()
+		-- the boom of a supersonic jet comes right after it has passed
+		local coming = offset:Dot(rel) < 0
+		if Config.BoomOthers and h.coming and not coming and not parked and dist < Config.BoomRange and h.speed.Magnitude > Config.BoomSpeed then
+			Kit.PlayAt(Kit.Any(Config.Boom), pos, 400, 4000, 1.2, 1, 7)
+		end
+		h.coming = coming
 		if not parked and rel.Magnitude > 220 and now > h.passAt then
 			local t = -offset:Dot(rel) / rel:Dot(rel)
 			local miss = (offset + rel * t).Magnitude
@@ -340,18 +417,126 @@ Notify.OnClientEvent:Connect(function(kind, amount)
 	end
 end)
 
--- ===== a rocket follows me =====
-local voice = Instance.new("AudioTextToSpeech")
-voice.Text, voice.VoiceId, voice.Volume = Config.Voice.Text, Config.Voice.VoiceId, Config.Voice.Volume
-voice.Parent = Kit.Bus
+-- ===== voices =====
+local function speaker(text: string, id: string, volume: number, target: Instance): AudioTextToSpeech
+	local v = Instance.new("AudioTextToSpeech")
+	v.Text, v.VoiceId, v.Volume = text, id, volume
+	v.Parent = Kit.Bus
+	local w = Instance.new("Wire")
+	w.SourceInstance, w.TargetInstance = v, target
+	w.Parent = v
+	task.spawn(function()
+		pcall(v.LoadAsync, v)
+	end)
+	return v
+end
+local voice = speaker(Config.Voice.Text, Config.Voice.VoiceId, Config.Voice.Volume, Kit.Bus)
+local pullUp = speaker(Config.PullUp.Text, Config.Voice.VoiceId, Config.Voice.Volume, Kit.Bus)
+local stall = speaker(Config.Stall.Text, Config.Voice.VoiceId, Config.Voice.Volume, Kit.Bus)
+
+-- a radio lets only the middle tones through
+local band = Instance.new("AudioFilter")
+band.FilterType = Enum.AudioFilterType.Bandpass
+band.Frequency, band.Q = 1500, 1
+band.Parent = Kit.Bus
 do
 	local w = Instance.new("Wire")
-	w.SourceInstance, w.TargetInstance = voice, Kit.Bus
-	w.Parent = voice
+	w.SourceInstance, w.TargetInstance = band, Kit.Bus
+	w.Parent = band
 end
-task.spawn(function()
-	pcall(voice.LoadAsync, voice)
+local radio = speaker(Config.Radio.Text, Config.Radio.VoiceId, Config.Radio.Volume, band)
+local nextRadio = 0
+local function report()
+	if os.clock() < nextRadio then
+		return
+	end
+	nextRadio = os.clock() + Config.Radio.Every
+	task.delay(0.7, function() -- after the blast
+		Kit.Play(Config.RadioClick)
+		task.wait(0.35)
+		radio.TimePosition = 0
+		radio:Play()
+		task.wait(1.5)
+		Kit.Play(Config.RadioClick, 0.6)
+	end)
+end
+Notify.OnClientEvent:Connect(function(kind)
+	if kind == "kill" then
+		report()
+	end
+end);
+(Remotes:WaitForChild("TargetNotify") :: RemoteEvent).OnClientEvent:Connect(function(kind, _, coins)
+	if kind == "destroyed" and typeof(coins) == "number" and coins > 0 then
+		report()
+	end
 end)
+
+-- the ground or the sea is straight ahead
+local solid = RaycastParams.new()
+solid.FilterType = Enum.RaycastFilterType.Include
+solid.FilterDescendantsInstances = { workspace.Terrain, workspace:WaitForChild("World") }
+solid.IgnoreWater = true
+local function groundAhead(): boolean
+	if mySpeed < 100 then
+		return false
+	end
+	local v = myVelocity
+	local path = v * Config.PullUp.Seconds
+	if v.Y < -0.2 * v.Magnitude and myPlace.Y + path.Y < 0 then
+		return true
+	end
+	local hit = workspace:Raycast(myPlace, path, solid)
+	return hit ~= nil and -v.Unit:Dot(hit.Normal) > 0.2
+end
+
+local nextWarn, nextLook, stallSince = 0, 0, math.huge
+local function cockpit()
+	local jet = jetsFolder:FindFirstChild(MY_NAME) :: Model?
+	local now = os.clock()
+	if not jet or now < nextLook then
+		return
+	end
+	nextLook = now + 0.1
+	-- with the wheels down the pilot is landing: slow and low is what he wants
+	local quiet = jet:GetAttribute("Sinking") or jet:GetAttribute("Gear") or jet:GetAttribute("Ground") or now - airSince < 3
+	if quiet or not jet:GetAttribute("Stall") then
+		stallSince = math.huge
+	elseif stallSince == math.huge then
+		stallSince = now
+	end
+	if quiet or me:GetAttribute("Threat") ~= nil or now < nextWarn then
+		return
+	end
+	local say, every = nil, 0
+	if groundAhead() then
+		say, every = pullUp, Config.PullUp.Every
+	elseif now - stallSince > 0.4 then
+		say, every = stall, Config.Stall.Every
+	end
+	if say then
+		nextWarn = now + every
+		say.TimePosition = 0
+		say:Play()
+	end
+end
+
+-- ===== menu buttons =====
+task.spawn(function()
+	local options = me:WaitForChild("PlayerGui"):WaitForChild("StartMenu"):WaitForChild("Options")
+	local function bind(b: Instance)
+		if b:IsA("GuiButton") then
+			b.Activated:Connect(function()
+				Kit.Play(Config.Click)
+			end)
+		end
+	end
+	for _, b in options:GetChildren() do
+		bind(b)
+	end
+	options.ChildAdded:Connect(bind)
+end)
+
+-- ===== a rocket follows me =====
 local nextBeep, nextVoice, quietSince = 0, 0, 0
 local function warning()
 	local threat = me:GetAttribute("Threat")
@@ -398,6 +583,8 @@ RunService.Heartbeat:Connect(function(dt)
 		return
 	end
 	ownJet(dt)
+	details(dt)
+	cockpit()
 	if os.clock() > nextChoice then
 		nextChoice = os.clock() + 0.4
 		choose()
