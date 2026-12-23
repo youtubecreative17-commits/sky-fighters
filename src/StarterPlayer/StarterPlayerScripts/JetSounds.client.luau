@@ -81,6 +81,7 @@ local myPlace = Vector3.zero -- where my jet was last
 local burning, shooting = false, false
 local lastFrame: CFrame? = nil
 local rush = 0 -- how strong the air is
+local spin, zeroSince = 0, 0 -- turning of the turbine: 0 = stopped, 1 = runs
 
 local function approach(value: number, goal: number, rate: number, dt: number): number
 	return value + (goal - value) * (1 - math.exp(-dt * rate))
@@ -113,6 +114,15 @@ local function ownJet(dt: number)
 	rush = approach(rush, air, 3, dt)
 	-- the turbine needs time to spin up
 	power = approach(power, throttle, 2.2, dt)
+	local off = Config.EngineOff
+	if throttle > 0.02 then
+		zeroSince = os.clock()
+	end
+	if os.clock() - zeroSince > off.Wait then
+		spin = math.max(spin - dt / off.Down, 0)
+	else
+		spin = math.min(spin + dt / off.Up, 1)
+	end
 	burn = approach(burn, if wantBurn then 1 else 0, if wantBurn then 6 else 3, dt)
 	alive = approach(alive, if on then 1 else 0, if on then 2 else 9, dt)
 	local fire = on and me:GetAttribute("Shooting") == true
@@ -122,6 +132,8 @@ local function ownJet(dt: number)
 		Kit.Play(Config.Ignite)
 	end
 	burning = wantBurn
+	local run = loud * spin ^ 1.5 * (Config.EngineQuiet + (1 - Config.EngineQuiet) * power)
+	local slow = 0.45 + 0.55 * spin -- the tone sinks while the turbine stops
 	-- hot gas is never even: the roar swells and drops a little all the time
 	local t = os.clock()
 	local uneven = 1 + 0.22 * math.noise(t * 1.3, 3.7) + 0.16 * math.noise(t * 5.1, 9.2)
@@ -129,7 +141,7 @@ local function ownJet(dt: number)
 	for _, part in engine do
 		local mix, turn = part.layer.Mix, part.layer.Turn
 		local v = if power < 0.5 then mix[1] + (mix[2] - mix[1]) * power * 2 else mix[2] + (mix[3] - mix[2]) * (power * 2 - 1)
-		part.loop:Set(loud * uneven * v * (1 + Config.EngineBurn * burn), turn[1] + (turn[2] - turn[1]) * power + 0.02 * burn)
+		part.loop:Set(run * uneven * v * (1 + Config.EngineBurn * burn), (turn[1] + (turn[2] - turn[1]) * power + 0.02 * burn) * slow)
 	end
 	wind:Set(loud * rush, 0.85 + 0.35 * math.min(rush, 1))
 	burner:Set(loud * burn, 0.85 + 0.1 * power)
