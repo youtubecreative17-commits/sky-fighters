@@ -113,7 +113,7 @@ local SoundConfig = {
 
 	-- the voice in the cockpit, same as above; one warning at a time, the rocket goes first
 	PullUp = { Text = "Pull up! Pull up!", Every = 2.6, Seconds = 2.8 }, -- Seconds = time left until the ground
-	Stall = { Text = "Stall! Stall!", Every = 3.5 },
+	Stall = { Text = "Stall! Stall!", Every = 6 },
 	-- the radio, when an objective or an enemy is destroyed
 	Radio = { Text = "Target destroyed.", VoiceId = "3", Volume = 2.2, Every = 3 },
 	RadioClick = { Id = 9118021986, Volume = 0.7, From = 0.4, To = 1.1 } :: Clip, -- PSE, squelch
@@ -136,6 +136,7 @@ local SoundConfig = {
 	Boom = { { Id = 9119382258, Volume = 0.9 }, { Id = 9119382752, Volume = 0.9, From = 0.15, To = 5.8 } } :: { Clip }, -- PSE
 	BoomSpeed = 400, -- studs/s = 1200 km/h on the display
 	BoomOwn = true,
+	BoomPause = 15, -- seconds between two own booms
 	BoomOthers = true,
 	BoomRange = 1500,
 

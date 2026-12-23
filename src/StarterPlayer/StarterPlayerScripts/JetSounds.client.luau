@@ -84,6 +84,7 @@ local rush = 0 -- how strong the air is
 local mySpeed, myVelocity = 0, Vector3.zero
 local myGear, myGround, myBrake, myCatapult, myWire, boomed = false, false, false, false, false, true
 local airSince = 0
+local boomAt = -100
 local seekLevel, seekPitch = 0, 0.8
 local burning2, rolling, seeker = Kit.Loop(Config.Burning, Kit.Bus), Kit.Loop(Config.Rolling, Kit.Bus), Kit.Loop(Config.Seeker, Kit.Bus)
 local spin, zeroSince = 0, 0 -- turning of the turbine: 0 = stopped, 1 = runs
@@ -169,7 +170,7 @@ local function onChange(now: boolean, before: boolean, sound: () -> ()): boolean
 end
 
 local function details(dt: number)
-	local jet = jetsFolder:FindFirstChild(MY_NAME) :: Model?
+	local jet = (jetsFolder:FindFirstChild(MY_NAME) or parkedFolder:FindFirstChild(MY_NAME)) :: Model?
 	if not jet or jet:GetAttribute("Sinking") == true or jet:GetAttribute("Gear") == nil then
 		myGround, myBrake, myCatapult, myWire, boomed, airSince = true, false, false, false, true, os.clock()
 		myGear = true
@@ -217,7 +218,8 @@ local function details(dt: number)
 		boomed = false
 	elseif mySpeed > Config.BoomSpeed and not boomed then
 		boomed = true
-		if Config.BoomOwn and not fresh then
+		if Config.BoomOwn and not fresh and now - boomAt > Config.BoomPause then
+			boomAt = now
 			Kit.Play(Kit.Any(Config.Boom), 0.8)
 		end
 	end
@@ -418,6 +420,7 @@ Notify.OnClientEvent:Connect(function(kind, amount)
 end)
 
 -- ===== voices =====
+local waiting: { AudioTextToSpeech } = {}
 local function speaker(text: string, id: string, volume: number, target: Instance): AudioTextToSpeech
 	local v = Instance.new("AudioTextToSpeech")
 	v.Text, v.VoiceId, v.Volume = text, id, volume
@@ -425,9 +428,7 @@ local function speaker(text: string, id: string, volume: number, target: Instanc
 	local w = Instance.new("Wire")
 	w.SourceInstance, w.TargetInstance = v, target
 	w.Parent = v
-	task.spawn(function()
-		pcall(v.LoadAsync, v)
-	end)
+	table.insert(waiting, v)
 	return v
 end
 local voice = speaker(Config.Voice.Text, Config.Voice.VoiceId, Config.Voice.Volume, Kit.Bus)
@@ -445,6 +446,18 @@ do
 	w.Parent = band
 end
 local radio = speaker(Config.Radio.Text, Config.Radio.VoiceId, Config.Radio.Volume, band)
+-- one after another: several requests at the same moment are refused
+task.spawn(function()
+	for _, v in waiting do
+		for try = 1, 5 do
+			pcall(v.LoadAsync, v)
+			task.wait(1.5 * try)
+			if v.IsLoaded then
+				break
+			end
+		end
+	end
+end)
 local nextRadio = 0
 local function report()
 	if os.clock() < nextRadio then
