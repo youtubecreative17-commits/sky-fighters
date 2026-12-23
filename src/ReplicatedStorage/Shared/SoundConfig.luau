@@ -24,7 +24,7 @@ local SoundConfig = {
 	EngineSet = 1,
 	EngineSets = {
 		{ -- pieces of real F-16 recordings over a deep rumble
-			Name = "Настоящий F-16",
+			Name = "Записи F-16",
 			Layers = {
 				{ Clip = { Id = 77475675886513, Volume = 1, From = 0, To = 8, Fade = 1, Grain = 4 }, Mix = { 0.35, 0.6, 0.8 }, Turn = { 0.88, 1 } },
 				{ Clip = { Id = 83759823232857, Volume = 1, From = 0, To = 8, Fade = 1, Grain = 4 }, Mix = { 0.12, 0.25, 0.3 }, Turn = { 0.88, 1.02 } },
@@ -51,10 +51,10 @@ local SoundConfig = {
 			},
 		},
 	} :: { { Name: string, Layers: { Layer } } },
-	EngineBurn = 0.18, -- the engine gets this much louder with the afterburner
+	EngineBurn = 0.08, -- the engine gets this much louder with the afterburner
 	-- air along the body: grows with the speed and in sharp turns
 	Wind = { Id = 112759449225252, Volume = 0.55, From = 0, To = 8, Fade = 1, Grain = 3.5, Pitch = 0.5 } :: Clip,
-	Afterburner = { Id = 9114554564, Volume = 0.55, From = 0.8, To = 6.4, Fade = 1 } :: Clip, -- PSE, burning gas
+	Afterburner = { Id = 9114554564, Volume = 0.42, From = 0.8, To = 6.4, Fade = 1 } :: Clip, -- PSE, burning gas
 	Duck = 0.6, -- own engine steps back while the gun fires or a rocket comes
 	Ignite = { Id = 9125577266, Volume = 0.7 } :: Clip, -- PSE, thump when the afterburner lights up
 
