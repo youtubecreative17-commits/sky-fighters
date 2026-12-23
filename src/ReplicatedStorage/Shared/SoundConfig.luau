@@ -8,6 +8,7 @@ export type Clip = {
 	To: number?,
 	Fade: number?, -- loops only: two copies cross over this long, so the seam is not heard
 	Pitch: number?,
+	Hush: { number }?, -- { level, seconds }: own engine steps back to this level while the clip is heard
 	Grain: number?, -- loops with Fade only: every turn plays this many seconds from a random place, so nothing repeats
 }
 export type Layer = { Clip: Clip, Mix: { number }, Turn: { number } }
@@ -59,7 +60,7 @@ local SoundConfig = {
 	Wind = { Id = 112759449225252, Volume = 1.1, From = 0, To = 8, Fade = 1, Grain = 3.5, Pitch = 0.5 } :: Clip,
 	Afterburner = { Id = 9114554564, Volume = 0.42, From = 0.8, To = 6.4, Fade = 1 } :: Clip, -- PSE, burning gas
 	Duck = 0.6, -- own engine steps back while the gun fires or a rocket comes
-	Ignite = { Id = 9125577266, Volume = 0.7 } :: Clip, -- PSE, thump when the afterburner lights up
+	Ignite = { Id = 9125577266, Volume = 1.8, Hush = { 0.6, 0.6 } } :: Clip, -- PSE, thump when the afterburner lights up
 
 	-- other jets
 	OtherJets = 6, -- the closest ones are heard
@@ -109,31 +110,35 @@ local SoundConfig = {
 	BeepSlow = 0.8, -- seconds between beeps at BeepFarAt metres and more
 	BeepFast = 0.11, -- right before the hit
 	BeepFarAt = 2000,
-	Voice = { Text = "Missile! Missile!", VoiceId = "4", Volume = 1.3, Every = 3.2 }, -- Roblox text to speech
+	Voice = { Text = "Missile! Missile!", VoiceId = "4", Volume = 5, Every = 3.2, Hush = { 0.3, 1.8 } }, -- Roblox text to speech
 
 	-- the voice in the cockpit, same as above; one warning at a time, the rocket goes first
-	PullUp = { Text = "Pull up! Pull up!", Every = 2.6, Seconds = 2.8 }, -- Seconds = time left until the ground
-	Stall = { Text = "Stall! Stall!", Every = 6 },
+	PullUp = { Text = "Pull up! Pull up!", Every = 2.6, Seconds = 2.8, Hush = { 0.3, 1.8 } }, -- Seconds = time left until the ground
+	Stall = { Text = "Stall! Stall!", Every = 6, Hush = { 0.3, 1.8 } },
 	-- the radio, when an objective or an enemy is destroyed
-	Radio = { Text = "Target destroyed.", VoiceId = "3", Volume = 2.2, Every = 3 },
-	RadioClick = { Id = 9118021986, Volume = 0.7, From = 0.4, To = 1.1 } :: Clip, -- PSE, squelch
+	Radio = { Text = "Target destroyed.", VoiceId = "3", Volume = 6, Every = 3, Hush = { 0.3, 2.4 } },
+	RadioClick = { Id = 9118021986, Volume = 3, From = 0.4, To = 1.1 } :: Clip, -- PSE, squelch
 
 	-- the seeker of the rocket: growls while the enemy is in the circle, a steady high tone when locked
-	Seeker = { Id = 18910379256, Volume = 4, From = 0.2, To = 6.4, Fade = 0.4 } :: Clip, -- AIM-9 tone
+	SeekerHush = 0.45, -- own engine while the seeker is heard
+	Seeker = { Id = 18910379256, Volume = 8, From = 0.2, To = 6.4, Fade = 0.4 } :: Clip, -- AIM-9 tone
 
 	-- wheels, deck, body
-	Gear = { Id = 9118971641, Volume = 1.6, From = 0.2, To = 3 } :: Clip, -- PSE, servo motor of a real B-17
-	GearLock = { Id = 9116545827, Volume = 1.8, From = 2, To = 2.7 } :: Clip, -- PSE, heavy latch
-	Touch = { { Id = 9126103903, Volume = 0.9, From = 0.7, To = 1.15 }, { Id = 9126103903, Volume = 0.9, From = 1.5, To = 2.1 } } :: { Clip }, -- PSE, tyre chirp
+	Gear = { Id = 9118971641, Volume = 2.8, From = 0.2, To = 3, Hush = { 0.45, 2.8 } } :: Clip, -- PSE, servo motor of a real B-17
+	GearLock = { Id = 9116545827, Volume = 3.5, From = 2, To = 2.7, Hush = { 0.45, 0.6 } } :: Clip, -- PSE, heavy latch
+	Touch = { { Id = 9126103903, Volume = 1.5, From = 0.7, To = 1.15 }, { Id = 9126103903, Volume = 1.5, From = 1.5, To = 2.1 } } :: { Clip }, -- PSE, tyre chirp
 	Rolling = { Id = 77475675886513, Volume = 0.8, From = 0, To = 8, Fade = 1, Grain = 3, Pitch = 1.5 } :: Clip,
-	Catapult = { Id = 9114437277, Volume = 1.8 } :: Clip, -- PSE, burst of gas under pressure
-	Wire = { Id = 9125362720, Volume = 0.6, From = 0.15, To = 9.6 } :: Clip, -- PSE, arresting gear of a real carrier
-	Airbrake = { Id = 9116495977, Volume = 2.5, From = 0, To = 1.5 } :: Clip, -- PSE, air release
-	Burning = { Id = 9114428560, Volume = 0.45, From = 1.6, To = 3.7, Fade = 0.6, Grain = 1.5 } :: Clip, -- PSE, my jet burns
+	Catapult = { Id = 9114437277, Volume = 2.4, Hush = { 0.5, 1.6 } } :: Clip, -- PSE, burst of gas under pressure
+	Wire = { Id = 9125362720, Volume = 1, From = 0.15, To = 9.6, Hush = { 0.5, 3 } } :: Clip, -- PSE, arresting gear of a real carrier
+	Airbrake = { Id = 9116495977, Volume = 4.5, From = 0, To = 1.5, Hush = { 0.5, 1.2 } } :: Clip, -- PSE, air release
+	Burning = { Id = 9114428560, Volume = 1, From = 1.6, To = 3.7, Fade = 0.6, Grain = 1.5 } :: Clip, -- PSE, my jet burns
 	BurnAt = 0.3, -- share of health, the same as the flames (CombatConfig.FireAt)
 
 	-- faster than sound: once when a jet breaks the barrier, and from others when they pass
 	Boom = { { Id = 9119382258, Volume = 0.9 }, { Id = 9119382752, Volume = 0.9, From = 0.15, To = 5.8 } } :: { Clip }, -- PSE
+	-- the sharp part: small speakers cannot play the deep one. Heard twice, from the nose and the tail
+	BoomCrack = { Id = 86194680718209, Volume = 1.3, Hush = { 0.2, 1.4 } } :: Clip,
+	BoomGap = 0.13,
 	BoomSpeed = 400, -- studs/s = 1200 km/h on the display
 	BoomOwn = true,
 	BoomPause = 15, -- seconds between two own booms

@@ -16,7 +16,7 @@ folder.Parent = SoundService
 local function wire(from: Instance, to: Instance)
 	local w = Instance.new("Wire")
 	w.SourceInstance, w.TargetInstance = from, to
-	w.Parent = to
+	w.Parent = from -- goes away together with the sound
 end
 
 local out = Instance.new("AudioDeviceOutput")
@@ -85,11 +85,27 @@ local function start(p: AudioPlayer, volume: number, pitch: number)
 	p:Play()
 end
 
+-- ===== own engine steps back =====
+-- a running engine covers everything else, so important sounds push it down for a moment
+local hushTo, hushUntil = 1, 0
+function SoundKit.Hush(hush: { number }?)
+	if not hush then
+		return
+	end
+	local now = os.clock()
+	hushTo = if now < hushUntil then math.min(hushTo, hush[1]) else hush[1]
+	hushUntil = math.max(hushUntil, now + hush[2])
+end
+function SoundKit.EngineLevel(): number
+	return if os.clock() < hushUntil then hushTo else 1
+end
+
 -- ===== single sounds =====
 function SoundKit.Play(clip: Clip, volume: number?, pitch: number?)
 	local p = player(clip, folder)
 	wire(p, limiter)
 	start(p, volume or 1, pitch or 1)
+	SoundKit.Hush(clip.Hush)
 	Debris:AddItem(p, 12)
 end
 

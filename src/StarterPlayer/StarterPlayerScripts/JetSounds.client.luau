@@ -134,7 +134,11 @@ local function ownJet(dt: number)
 	burn = approach(burn, if wantBurn then 1 else 0, if wantBurn then 6 else 3, dt)
 	alive = approach(alive, if on then 1 else 0, if on then 2 else 9, dt)
 	local fire = on and me:GetAttribute("Shooting") == true
-	duck = approach(duck, if fire or me:GetAttribute("Threat") ~= nil then Config.Duck else 1, 5, dt)
+	local calm = math.min(Kit.EngineLevel(), if fire or me:GetAttribute("Threat") ~= nil then Config.Duck else 1)
+	if (me:GetAttribute("Seeker") or 0) ~= 0 then
+		calm = math.min(calm, Config.SeekerHush)
+	end
+	duck = approach(duck, calm, if calm < duck then 14 else 3, dt)
 	local loud = alive * duck
 	if wantBurn and not burning then
 		Kit.Play(Config.Ignite)
@@ -221,6 +225,8 @@ local function details(dt: number)
 		if Config.BoomOwn and not fresh and now - boomAt > Config.BoomPause then
 			boomAt = now
 			Kit.Play(Kit.Any(Config.Boom), 0.8)
+			Kit.Play(Config.BoomCrack)
+			task.delay(Config.BoomGap, Kit.Play, Config.BoomCrack, 0.8, 0.94)
 		end
 	end
 end
@@ -346,6 +352,8 @@ local function otherJets(dt: number)
 		local coming = offset:Dot(rel) < 0
 		if Config.BoomOthers and h.coming and not coming and not parked and dist < Config.BoomRange and h.speed.Magnitude > Config.BoomSpeed then
 			Kit.PlayAt(Kit.Any(Config.Boom), pos, 400, 4000, 1.2, 1, 7)
+			Kit.PlayAt(Config.BoomCrack, pos, 400, 4000, 1, 1, 4)
+			task.delay(Config.BoomGap, Kit.PlayAt, Config.BoomCrack, pos, 400, 4000, 0.8, 0.94, 4)
 		end
 		h.coming = coming
 		if not parked and rel.Magnitude > 220 and now > h.passAt then
@@ -423,11 +431,16 @@ end)
 local waiting: { AudioTextToSpeech } = {}
 local function speaker(text: string, id: string, volume: number, target: Instance): AudioTextToSpeech
 	local v = Instance.new("AudioTextToSpeech")
-	v.Text, v.VoiceId, v.Volume = text, id, volume
+	v.Text, v.VoiceId, v.Volume = text, id, math.min(volume, 3) -- 3 is the most it can do, the fader adds the rest
 	v.Parent = Kit.Bus
-	local w = Instance.new("Wire")
-	w.SourceInstance, w.TargetInstance = v, target
-	w.Parent = v
+	local louder = Instance.new("AudioFader")
+	louder.Volume = math.max(volume / 3, 1)
+	louder.Parent = v
+	for _, pair in { { v, louder }, { louder, target } } do
+		local w = Instance.new("Wire")
+		w.SourceInstance, w.TargetInstance = pair[1], pair[2]
+		w.Parent = v
+	end
 	table.insert(waiting, v)
 	return v
 end
@@ -469,6 +482,7 @@ local function report()
 		task.wait(0.35)
 		radio.TimePosition = 0
 		radio:Play()
+		Kit.Hush(Config.Radio.Hush)
 		task.wait(1.5)
 		Kit.Play(Config.RadioClick, 0.6)
 	end)
@@ -520,16 +534,17 @@ local function cockpit()
 	if quiet or me:GetAttribute("Threat") ~= nil or now < nextWarn then
 		return
 	end
-	local say, every = nil, 0
+	local say, every, hush = nil, 0, nil
 	if groundAhead() then
-		say, every = pullUp, Config.PullUp.Every
+		say, every, hush = pullUp, Config.PullUp.Every, Config.PullUp.Hush
 	elseif now - stallSince > 0.4 then
-		say, every = stall, Config.Stall.Every
+		say, every, hush = stall, Config.Stall.Every, Config.Stall.Hush
 	end
 	if say then
 		nextWarn = now + every
 		say.TimePosition = 0
 		say:Play()
+		Kit.Hush(hush)
 	end
 end
 
@@ -570,6 +585,7 @@ local function warning()
 		nextVoice = now + Config.Voice.Every
 		voice.TimePosition = 0
 		voice:Play()
+		Kit.Hush(Config.Voice.Hush)
 	end
 end
 
