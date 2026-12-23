@@ -3,6 +3,7 @@
 -- 3D ones through emitters that the camera hears (SoundService.DefaultListenerLocation).
 local Debris = game:GetService("Debris")
 local SoundService = game:GetService("SoundService")
+local TweenService = game:GetService("TweenService")
 
 local Config = require(script.Parent:WaitForChild("SoundConfig"))
 type Clip = Config.Clip
@@ -100,6 +101,24 @@ function SoundKit.EngineLevel(): number
 	return if os.clock() < hushUntil then hushTo else 1
 end
 
+-- the same for blasts and shots around: the radio has to be understood
+local worldTo, worldUntil = 1, 0
+local around: { [AudioPlayer]: number } = {}
+local function fadeWorld(level: number, seconds: number)
+	for p, volume in around do
+		TweenService:Create(p, TweenInfo.new(seconds), { Volume = volume * level }):Play()
+	end
+end
+function SoundKit.HushWorld(hush: { number })
+	worldTo, worldUntil = hush[1], os.clock() + hush[2]
+	fadeWorld(worldTo, 0.15)
+	task.delay(hush[2] + 0.02, function()
+		if os.clock() >= worldUntil then
+			fadeWorld(1, 0.8)
+		end
+	end)
+end
+
 -- ===== single sounds =====
 function SoundKit.Play(clip: Clip, volume: number?, pitch: number?)
 	local p = player(clip, folder)
@@ -127,7 +146,12 @@ function SoundKit.PlayAt(clip: Clip, pos: Vector3, near: number, far: number, vo
 		local p = player(clip, at)
 		wire(p, filter)
 		start(p, volume or 1, pitch or 1)
+		around[p] = p.Volume
+		if os.clock() < worldUntil then
+			p.Volume *= worldTo
+		end
 		task.wait(keep or 9)
+		around[p] = nil
 		at:Destroy()
 		live -= 1
 	end)

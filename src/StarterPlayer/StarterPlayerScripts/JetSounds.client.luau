@@ -226,7 +226,6 @@ local function details(dt: number)
 			boomAt = now
 			Kit.Play(Kit.Any(Config.Boom), 0.8)
 			Kit.Play(Config.BoomCrack)
-			task.delay(Config.BoomGap, Kit.Play, Config.BoomCrack, 0.8, 0.94)
 		end
 	end
 end
@@ -353,7 +352,6 @@ local function otherJets(dt: number)
 		if Config.BoomOthers and h.coming and not coming and not parked and dist < Config.BoomRange and h.speed.Magnitude > Config.BoomSpeed then
 			Kit.PlayAt(Kit.Any(Config.Boom), pos, 400, 4000, 1.2, 1, 7)
 			Kit.PlayAt(Config.BoomCrack, pos, 400, 4000, 1, 1, 4)
-			task.delay(Config.BoomGap, Kit.PlayAt, Config.BoomCrack, pos, 400, 4000, 0.8, 0.94, 4)
 		end
 		h.coming = coming
 		if not parked and rel.Magnitude > 220 and now > h.passAt then
@@ -471,7 +469,7 @@ task.spawn(function()
 		end
 	end
 end)
-local nextRadio = 0
+local nextRadio, radioUntil = 0, 0 -- while the radio speaks the other warnings step back
 local function report()
 	if os.clock() < nextRadio then
 		return
@@ -482,7 +480,9 @@ local function report()
 		task.wait(0.35)
 		radio.TimePosition = 0
 		radio:Play()
+		radioUntil = os.clock() + 1.7
 		Kit.Hush(Config.Radio.Hush)
+		Kit.HushWorld(Config.Radio.World)
 		task.wait(1.5)
 		Kit.Play(Config.RadioClick, 0.6)
 	end)
@@ -492,8 +492,8 @@ Notify.OnClientEvent:Connect(function(kind)
 		report()
 	end
 end);
-(Remotes:WaitForChild("TargetNotify") :: RemoteEvent).OnClientEvent:Connect(function(kind, _, coins)
-	if kind == "destroyed" and typeof(coins) == "number" and coins > 0 then
+(Remotes:WaitForChild("TargetNotify") :: RemoteEvent).OnClientEvent:Connect(function(kind)
+	if kind == "destroyed" then -- houses too, although they give no coins
 		report()
 	end
 end)
@@ -517,6 +517,24 @@ local function groundAhead(): boolean
 end
 
 local nextWarn, nextLook, stallSince = 0, 0, math.huge
+local lowNow, nextTone, toneNumber, buffetLevel = false, 0, 0, 0
+local buffet, buffetLow = Kit.Loop(Config.Buffet, Kit.Bus), Kit.Loop(Config.BuffetLow, Kit.Bus)
+-- every frame: the alarm at the ground and the shaking without speed
+local function alarms(dt: number)
+	local now = os.clock()
+	local jet = jetsFolder:FindFirstChild(MY_NAME)
+	if not jet then
+		lowNow, stallSince = false, math.huge
+	end
+	buffetLevel = approach(buffetLevel, if now - stallSince > 0.3 then 1 else 0, 5, dt)
+	buffet:Set(buffetLevel, 1)
+	buffetLow:Set(buffetLevel, 1)
+	if lowNow and now >= nextTone then
+		nextTone = now + Config.GroundEvery
+		toneNumber = toneNumber % #Config.GroundTones + 1
+		Kit.Play(Config.GroundAlarm, if now < radioUntil then 0.3 else 1, Config.GroundTones[toneNumber])
+	end
+end
 local function cockpit()
 	local jet = jetsFolder:FindFirstChild(MY_NAME) :: Model?
 	local now = os.clock()
@@ -531,11 +549,12 @@ local function cockpit()
 	elseif stallSince == math.huge then
 		stallSince = now
 	end
-	if quiet or me:GetAttribute("Threat") ~= nil or now < nextWarn then
+	lowNow = not quiet and me:GetAttribute("Threat") == nil and groundAhead()
+	if quiet or me:GetAttribute("Threat") ~= nil or now < nextWarn or now < radioUntil then
 		return
 	end
 	local say, every, hush = nil, 0, nil
-	if groundAhead() then
+	if lowNow then
 		say, every, hush = pullUp, Config.PullUp.Every, Config.PullUp.Hush
 	elseif now - stallSince > 0.4 then
 		say, every, hush = stall, Config.Stall.Every, Config.Stall.Hush
@@ -614,6 +633,7 @@ RunService.Heartbeat:Connect(function(dt)
 	ownJet(dt)
 	details(dt)
 	cockpit()
+	alarms(dt)
 	if os.clock() > nextChoice then
 		nextChoice = os.clock() + 0.4
 		choose()

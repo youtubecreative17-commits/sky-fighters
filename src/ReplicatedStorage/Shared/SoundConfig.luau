@@ -110,13 +110,20 @@ local SoundConfig = {
 	BeepSlow = 0.8, -- seconds between beeps at BeepFarAt metres and more
 	BeepFast = 0.11, -- right before the hit
 	BeepFarAt = 2000,
-	Voice = { Text = "Missile! Missile!", VoiceId = "4", Volume = 5, Every = 3.2, Hush = { 0.3, 1.8 } }, -- Roblox text to speech
+	Voice = { Text = "Missile! Missile!", VoiceId = "5", Volume = 5, Every = 3.2, Hush = { 0.3, 1.8 } }, -- Roblox text to speech
 
 	-- the voice in the cockpit, same as above; one warning at a time, the rocket goes first
 	PullUp = { Text = "Pull up! Pull up!", Every = 2.6, Seconds = 2.8, Hush = { 0.3, 1.8 } }, -- Seconds = time left until the ground
 	Stall = { Text = "Stall! Stall!", Every = 6, Hush = { 0.3, 1.8 } },
+	-- the ground is close: two tones in turn, until the nose is up again
+	GroundAlarm = { Id = 9113083397, Volume = 1.2, From = 0.4, To = 0.49, Hush = { 0.4, 0.5 } } :: Clip, -- PSE
+	GroundTones = { 0.5, 0.36 },
+	GroundEvery = 0.24,
+	-- no speed: the air tears off the wings and the whole body shakes (FlightClient shakes the picture)
+	Buffet = { Id = 9125689476, Volume = 7, From = 0, To = 2.2, Fade = 0.3, Grain = 1.3, Pitch = 0.8 } :: Clip, -- PSE, shaken aircraft aileron
+	BuffetLow = { Id = 77475675886513, Volume = 1.6, From = 0, To = 8, Fade = 1, Grain = 3, Pitch = 0.5 } :: Clip,
 	-- the radio, when an objective or an enemy is destroyed
-	Radio = { Text = "Target destroyed.", VoiceId = "3", Volume = 6, Every = 3, Hush = { 0.3, 2.4 } },
+	Radio = { Text = "Target destroyed.", VoiceId = "3", Volume = 9, Every = 3, Hush = { 0.3, 2.4 }, World = { 0.25, 2.6 } }, -- World = the same for blasts,
 	RadioClick = { Id = 9118021986, Volume = 3, From = 0.4, To = 1.1 } :: Clip, -- PSE, squelch
 
 	-- the seeker of the rocket: growls while the enemy is in the circle, a steady high tone when locked
@@ -135,10 +142,9 @@ local SoundConfig = {
 	BurnAt = 0.3, -- share of health, the same as the flames (CombatConfig.FireAt)
 
 	-- faster than sound: once when a jet breaks the barrier, and from others when they pass
-	Boom = { { Id = 9119382258, Volume = 0.9 }, { Id = 9119382752, Volume = 0.9, From = 0.15, To = 5.8 } } :: { Clip }, -- PSE
-	-- the sharp part: small speakers cannot play the deep one. Heard twice, from the nose and the tail
-	BoomCrack = { Id = 86194680718209, Volume = 1.3, Hush = { 0.2, 1.4 } } :: Clip,
-	BoomGap = 0.13,
+	Boom = { { Id = 9125484743, Volume = 1.3 } } :: { Clip }, -- PSE, one deep hit with a long tail
+	-- the same hit for small speakers, which cannot play the deep one; only once, two in a row sound like a drill
+	BoomCrack = { Id = 86194680718209, Volume = 0.65, Pitch = 0.7, Hush = { 0.25, 2 } } :: Clip,
 	BoomSpeed = 400, -- studs/s = 1200 km/h on the display
 	BoomOwn = true,
 	BoomPause = 15, -- seconds between two own booms
