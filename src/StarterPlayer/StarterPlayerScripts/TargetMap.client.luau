@@ -290,7 +290,7 @@ local function drawMarks(me: Vector3?)
 				make("UIStroke", { Color = PIN, Thickness = 1.5, Transparency = 0.35 }, mark)
 				markPool[used] = mark
 			end
-			local size = if t.coins > 0 then 9 else 5
+			local size = if t.coins > 0 then 7 else 4
 			mark.Size, mark.Position = UDim2.fromOffset(size, size), UDim2.fromOffset(screen.X, screen.Y)
 			mark.BackgroundColor3 = if t.coins > 0 then GOLD else GREY
 			mark.Visible = true
@@ -414,8 +414,10 @@ end
 
 local function placeWorld()
 	local halfW, halfH = view.width / 2 / view.zoom, view.height / 2 / view.zoom
+	-- the whole island stays in the middle, a close view may go up to the very edge
 	local function limit(at: number, start: number, size: number, half: number): number
-		return if size <= half * 2 then start + size / 2 else math.clamp(at, start + half, start + size - half)
+		local edge = math.min(half, size / 2) * math.min(1, view.least / view.zoom)
+		return math.clamp(at, start + edge, start + size - edge)
 	end
 	view.x = limit(view.x, Map.X0, Map.Width, halfW)
 	view.z = limit(view.z, Map.Z0, Map.Height, halfH)
@@ -481,7 +483,7 @@ local function fillPanel()
 		local left = goneFor(target)
 		p.coins.Text = if target.coins > 0 then `{target.coins} монет` else "Монет не даёт"
 		table.insert(info, base.title)
-		table.insert(info, if left then `Построят заново через {clock(left)}` else "Не разрушена")
+		table.insert(info, if left then `Построят заново через {clock(left)}` else "Постройка целая")
 	else
 		p.coins.Text = if whole > 0 then `{spaced(coins)} монет` else "Всё разрушено"
 		if base.paid > 1 then
@@ -575,6 +577,16 @@ local function build()
 				Position = UDim2.fromScale((col - 1) / 3, (row - 1) / 3), Size = UDim2.new(1 / 3, 1, 1 / 3, 1),
 			}, world)
 		end
+	end
+	-- the edges of the picture melt into the open sea
+	for k = 1, 4 do
+		local side = k % 2 == 1
+		local edge = make("Frame", {
+			Name = "Edge", BackgroundColor3 = Map.Sea, BorderSizePixel = 0, ZIndex = 2,
+			AnchorPoint = if k > 2 then Vector2.one else Vector2.zero, Position = if k > 2 then UDim2.new(1, 1, 1, 1) else UDim2.fromOffset(-1, -1),
+			Size = if side then UDim2.new(0.045, 0, 1, 2) else UDim2.new(1, 2, 0.045, 0),
+		}, world)
+		make("UIGradient", { Rotation = if side then 0 else 90, Transparency = if k > 2 then NumberSequence.new(1, 0) else NumberSequence.new(0, 1) }, edge)
 	end
 	for _, place in Map.Places do
 		local spot = make("Frame", {
@@ -827,13 +839,17 @@ function setOpen(on: boolean)
 		big.gui.Enabled = false
 		table.clear(big.held)
 	end
+	local meter = playerGui:FindFirstChild("FpsMeter")
+	if meter then
+		(meter :: ScreenGui).Enabled = not opened -- it would cover the map
+	end
 	player:SetAttribute("MapOpen", if opened then true else nil) -- the mouse and the weapons wait (FlightClient, CombatClient, TargetClient)
 end
 
 openButton.Activated:Connect(function()
 	setOpen(true)
 end)
-UserInputService.InputBegan:Connect(function(input, processed)
+UserInputService.InputBegan:Connect(function(input)
 	if input.KeyCode == KEY and not UserInputService:GetFocusedTextBox() then
 		setOpen(not opened)
 	end
