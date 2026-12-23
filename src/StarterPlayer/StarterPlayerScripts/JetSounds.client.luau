@@ -188,6 +188,7 @@ local function details(dt: number)
 	local gear, ground = jet:GetAttribute("Gear") == true, jet:GetAttribute("Ground") == true
 	if gear ~= myGear and not fresh then
 		Kit.Play(Config.Gear)
+		task.delay(2.6, Kit.Play, Config.GearLock, 0.5)
 	end
 	myGear = gear
 	if ground and not myGround and not fresh then

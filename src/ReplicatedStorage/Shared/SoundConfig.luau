@@ -131,7 +131,7 @@ local SoundConfig = {
 	Seeker = { Id = 18910379256, Volume = 8, From = 0.2, To = 6.4, Fade = 0.4 } :: Clip, -- AIM-9 tone
 
 	-- wheels, deck, body
-	Gear = { Id = 9125348047, Volume = 0.75, From = 0.6, To = 3.4, Pitch = 0.85, Hush = { 0.8, 3 } } :: Clip, -- PSE, soft electric motor
+	Gear = { Id = 9118971641, Volume = 1.4, From = 0.2, To = 3, Hush = { 0.45, 2.8 } } :: Clip, -- PSE, servo motor of a real B-17
 	GearLock = { Id = 9116545827, Volume = 3.5, From = 2, To = 2.7, Hush = { 0.45, 0.6 } } :: Clip, -- PSE, heavy latch
 	Touch = { { Id = 9126103903, Volume = 1.5, From = 0.7, To = 1.15 }, { Id = 9126103903, Volume = 1.5, From = 1.5, To = 2.1 } } :: { Clip }, -- PSE, tyre chirp
 	Rolling = { Id = 77475675886513, Volume = 0.8, From = 0, To = 8, Fade = 1, Grain = 3, Pitch = 1.5 } :: Clip,
@@ -142,9 +142,9 @@ local SoundConfig = {
 	BurnAt = 0.3, -- share of health, the same as the flames (CombatConfig.FireAt)
 
 	-- faster than sound: once when a jet breaks the barrier, and from others when they pass
-	Boom = { { Id = 9125484743, Volume = 1.3 } } :: { Clip }, -- PSE, one deep hit with a long tail
+	Boom = { { Id = 9125484743, Volume = 0.5 } } :: { Clip }, -- PSE, one deep hit with a long tail
 	-- the same hit for small speakers, which cannot play the deep one; only once, two in a row sound like a drill
-	BoomCrack = { Id = 86194680718209, Volume = 0.65, Pitch = 0.7, Hush = { 0.25, 2 } } :: Clip,
+	BoomCrack = { Id = 9116282875, Volume = 6, From = 1.45, To = 7, Pitch = 0.9, Hush = { 0.12, 2.2 } } :: Clip, -- PSE, lightning strike
 	BoomSpeed = 400, -- studs/s = 1200 km/h on the display
 	BoomOwn = true,
 	BoomPause = 15, -- seconds between two own booms
