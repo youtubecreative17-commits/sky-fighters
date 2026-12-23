@@ -56,7 +56,7 @@ local SoundConfig = {
 	-- at zero throttle for Wait seconds the engine stops: Down = seconds until silence, Up = seconds to start again
 	EngineOff = { Wait = 0.8, Down = 3, Up = 1.5 },
 	-- air along the body: grows with the speed and in sharp turns
-	Wind = { Id = 112759449225252, Volume = 0.55, From = 0, To = 8, Fade = 1, Grain = 3.5, Pitch = 0.5 } :: Clip,
+	Wind = { Id = 112759449225252, Volume = 1.1, From = 0, To = 8, Fade = 1, Grain = 3.5, Pitch = 0.5 } :: Clip,
 	Afterburner = { Id = 9114554564, Volume = 0.42, From = 0.8, To = 6.4, Fade = 1 } :: Clip, -- PSE, burning gas
 	Duck = 0.6, -- own engine steps back while the gun fires or a rocket comes
 	Ignite = { Id = 9125577266, Volume = 0.7 } :: Clip, -- PSE, thump when the afterburner lights up

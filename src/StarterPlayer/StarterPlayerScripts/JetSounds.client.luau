@@ -102,8 +102,8 @@ local function ownJet(dt: number)
 				local speed = (now.Position - lastFrame.Position).Magnitude / dt
 				local turn = now.LookVector:Angle(lastFrame.LookVector) / dt
 				if speed < 1500 then
-					local s = math.clamp(speed / 500, 0, 1.3)
-					air = s * s * (0.6 + 0.7 * math.clamp(turn, 0, 1.2))
+					local s = math.clamp(speed / 350, 0, 1.1)
+					air = s ^ 1.5 * (0.6 + 0.7 * math.clamp(turn, 0, 1.2))
 				end
 			end
 		end
