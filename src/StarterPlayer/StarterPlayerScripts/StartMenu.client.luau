@@ -1,122 +1,130 @@
 --!strict
--- Start menu: choose where to take off. After a crash a small panel lets the player
--- change the choice before the automatic respawn.
+-- Start menu: choose where to take off and press "В бой". After a crash a small panel lets the
+-- player change the place before the automatic respawn.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
+local Ui = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("GlassUi"))
+local make, C = Ui.Make, Ui.Color
 local player = Players.LocalPlayer
 local ReadyEvent = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("ClientReady") :: RemoteEvent
-local airport = workspace:WaitForChild("World"):WaitForChild("Airport")
-local RUNWAY = airport:GetAttribute("RunwayCFrame") :: CFrame
 
 local OPTIONS = {
-	{ id = "Airfield", title = "АЭРОДРОМ", text = "Взлёт с полосы", color = Color3.fromRGB(58, 120, 78) },
-	{ id = "Carrier", title = "АВИАНОСЕЦ", text = "Старт с катапульты", color = Color3.fromRGB(88, 98, 116) },
-	{ id = "Air", title = "В ВОЗДУХЕ", text = "Сразу в бой", color = Color3.fromRGB(52, 96, 150) },
+	{ id = "Airfield", title = "Аэродром", text = "Взлёт с полосы" },
+	{ id = "Carrier", title = "Авианосец", text = "Старт с катапульты" },
+	{ id = "Air", title = "В воздухе", text = "Сразу в бой" },
 }
+-- the jet on the airfield behind the menu
+local EYE, LOOK, FOV = Vector3.new(-1806, 53, 2536), Vector3.new(-1844, 51, 2562), 38
 local choice = "Airfield"
 local started = false
 
-local gui = Instance.new("ScreenGui")
-gui.Name = "StartMenu"
-gui.ResetOnSpawn = false
-gui.IgnoreGuiInset = true
-gui.DisplayOrder = 20
+local gui, root = Ui.Screen("StartMenu", 20)
 gui.Enabled = false
-gui.Parent = player:WaitForChild("PlayerGui")
 
-local shade = Instance.new("Frame")
-shade.Name = "Shade"
-shade.Size = UDim2.fromScale(1, 1)
-shade.BackgroundColor3 = Color3.fromRGB(8, 14, 22)
-shade.BackgroundTransparency = 0.45
-shade.BorderSizePixel = 0
-shade.Parent = gui
+-- the left side is darker, so the words are easy to read
+local shade = make("Frame", {
+	Name = "Shade", BackgroundColor3 = C.Glass, BorderSizePixel = 0, Position = UDim2.fromOffset(-300, -300), Size = UDim2.new(1, 600, 1, 600), ZIndex = 0,
+}, root)
+local fade = make("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.12), NumberSequenceKeypoint.new(0.35, 0.3), NumberSequenceKeypoint.new(0.75, 0.95), NumberSequenceKeypoint.new(1, 1) }) }, shade)
 
-local function text(parent: Instance, value: string, size: UDim2, pos: UDim2, maxSize: number, color: Color3?): TextLabel
-	local l = Instance.new("TextLabel")
-	l.BackgroundTransparency = 1
-	l.Size = size
-	l.Position = pos
-	l.Font = Enum.Font.GothamBold
-	l.Text = value
-	l.TextColor3 = color or Color3.new(1, 1, 1)
-	l.TextScaled = true
-	l.Parent = parent
-	local c = Instance.new("UITextSizeConstraint")
-	c.MaxTextSize = maxSize
-	c.Parent = l
-	return l
+local main = make("Frame", { Name = "Main", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1) }, root)
+Ui.Text(main, { Name = "Title", Text = "SKY FIGHTERS", TextSize = 38, Position = UDim2.fromOffset(22, 52), Size = UDim2.fromOffset(340, 42) })
+local function navButton(name: string, icon: string, word: string, y: number): TextButton
+	local b = make("TextButton", { Name = name, Text = "", AutoButtonColor = false, Position = UDim2.fromOffset(22, y), Size = UDim2.fromOffset(176, 46) }, main)
+	Ui.Glass(b, 14)
+	Ui.PressLook(b)
+	Ui.Icon(b, icon, 24, C.White, { Position = UDim2.fromOffset(13, 11) })
+	Ui.Text(b, { Text = word, TextSize = 15, Position = UDim2.fromOffset(48, 0), Size = UDim2.new(1, -48, 1, 0) })
+	return b
 end
+navButton("Map", "map", "Карта целей", 112).Activated:Connect(function()
+	local open = Ui.Hooks.OpenMap
+	if open then
+		open(true)
+	end
+end)
+Ui.Text(main, { Name = "Mine", Text = "Мой самолёт", TextSize = 12, TextColor3 = C.Soft, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 24, 1, -118), Size = UDim2.fromOffset(200, 16) })
+Ui.Text(main, { Name = "Plane", Text = "F/A-18", TextSize = 22, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 24, 1, -91), Size = UDim2.fromOffset(240, 26) })
 
-local title = text(gui, "SKY FIGHTERS", UDim2.fromScale(0.8, 0.14), UDim2.fromScale(0.1, 0.19), 72)
-local subtitle = text(gui, "ОТКУДА НАЧАТЬ?", UDim2.fromScale(0.8, 0.07), UDim2.fromScale(0.1, 0.345), 30, Color3.fromRGB(190, 210, 230))
+-- coins
+local coins = make("Frame", { Name = "Coins", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -18, 0, 10), AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, 32) }, main)
+Ui.Glass(coins)
+make("UIPadding", { PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 14) }, coins)
+Ui.Icon(coins, "coin", 20, C.Gold, { Position = UDim2.fromOffset(0, 6) })
+local coinText = Ui.Text(coins, { Text = "0", TextSize = 16, Position = UDim2.fromOffset(27, 0), Size = UDim2.fromOffset(0, 32), AutomaticSize = Enum.AutomaticSize.X })
+task.spawn(function()
+	local stats = player:WaitForChild("leaderstats", 60)
+	local value = stats and stats:WaitForChild("Монеты", 60) :: IntValue?
+	if value then
+		local function show()
+			coinText.Text = Ui.Spaced(value.Value)
+		end
+		value.Changed:Connect(show)
+		show()
+	end
+end)
 
-local row = Instance.new("Frame")
-row.Name = "Options"
-row.BackgroundTransparency = 1
-row.Size = UDim2.fromScale(0.86, 0.32)
-row.Position = UDim2.fromScale(0.07, 0.46)
-row.Parent = gui
-local layout = Instance.new("UIListLayout")
-layout.FillDirection = Enum.FillDirection.Horizontal
-layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
-layout.VerticalAlignment = Enum.VerticalAlignment.Center
-layout.Padding = UDim.new(0.025, 0)
-layout.SortOrder = Enum.SortOrder.LayoutOrder
-layout.Parent = row
+local nextTitle = Ui.Text(root, {
+	Name = "Next", Text = "Откуда взлетать в следующий раз", TextSize = 18, TextXAlignment = Enum.TextXAlignment.Center, AnchorPoint = Vector2.new(0.5, 1),
+	Position = UDim2.new(0.5, 0, 0.5, -44), Size = UDim2.fromOffset(460, 26), Visible = false,
+})
 
-local strokes: { [string]: UIStroke } = {}
+local row = make("Frame", { Name = "Options", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 22, 1, -18), Size = UDim2.fromOffset(466, 54) }, root)
+make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }, row)
+
+local buttons: { [string]: TextButton } = {}
 local function refresh()
-	for id, s in pairs(strokes) do
-		s.Transparency = if id == choice then 0 else 0.75
-		s.Thickness = if id == choice then 4 else 1.5
+	for id, b in buttons do
+		local line = b:FindFirstChild("Line") :: UIStroke
+		local mine = id == choice
+		line.Color, line.Thickness, line.Transparency = if mine then C.Gold else C.White, if mine then 2.5 else 1, if mine then 0 else 0.8
 	end
 end
 
-local function choose(id: string)
-	choice = id
-	refresh()
-	ReadyEvent:FireServer(id)
+local function start()
+	ReadyEvent:FireServer(choice)
 	if not started then
 		started = true
 		gui.Enabled = false
-		RunService:UnbindFromRenderStep("MenuCamera")
+		RunService:UnbindFromRenderStep("MenuCamera");
+		(workspace.CurrentCamera :: Camera).FieldOfView = 70
 	end
 end
 
-for i, option in ipairs(OPTIONS) do
-	local b = Instance.new("TextButton")
-	b.Name = option.id
-	b.LayoutOrder = i
-	b.Size = UDim2.fromScale(0.31, 1)
-	b.BackgroundColor3 = option.color
-	b.BackgroundTransparency = 0.1
-	b.Text = ""
-	b.Parent = row
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0.1, 0)
-	corner.Parent = b
-	local s = Instance.new("UIStroke")
-	s.Color = Color3.new(1, 1, 1)
-	s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-	s.Parent = b
-	strokes[option.id] = s
-	text(b, option.title, UDim2.fromScale(0.88, 0.36), UDim2.fromScale(0.06, 0.2), 38)
-	text(b, option.text, UDim2.fromScale(0.88, 0.2), UDim2.fromScale(0.06, 0.6), 22, Color3.fromRGB(225, 235, 240))
+for i, option in OPTIONS do
+	local b = make("TextButton", { Name = option.id, LayoutOrder = i, Text = "", AutoButtonColor = false, Size = UDim2.fromOffset(150, 54) }, row)
+	Ui.Glass(b, 14)
+	Ui.PressLook(b)
+	Ui.Text(b, { Text = option.title, TextSize = 15, Position = UDim2.fromOffset(13, 9), Size = UDim2.new(1, -16, 0, 18) })
+	Ui.Text(b, { Text = option.text, TextSize = 11, Font = Enum.Font.GothamMedium, TextColor3 = C.Soft, Position = UDim2.fromOffset(13, 29), Size = UDim2.new(1, -16, 0, 14) })
+	buttons[option.id] = b
 	b.Activated:Connect(function()
-		choose(option.id)
+		choice = option.id
+		refresh()
+		if started then
+			start() -- the server keeps it for the next jet
+		end
 	end)
 end
 refresh()
 
+local go = make("TextButton", {
+	Name = "Go", Text = "В бой", Font = Ui.Font, TextSize = 25, TextColor3 = C.Ink, BackgroundColor3 = C.Gold, BorderSizePixel = 0,
+	AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -18, 1, -18), Size = UDim2.fromOffset(176, 62),
+}, root)
+Ui.Round(go, 16)
+go.Activated:Connect(function()
+	if not started then
+		start()
+	end
+end)
+
 local function showRespawnPanel()
-	title.Visible = false
-	shade.BackgroundTransparency = 0.75
-	subtitle.Text = "СЛЕДУЮЩИЙ СТАРТ"
-	row.Size = UDim2.fromScale(0.7, 0.22)
-	row.Position = UDim2.fromScale(0.15, 0.4)
+	main.Visible, go.Visible, nextTitle.Visible = false, false, true
+	fade.Transparency = NumberSequence.new(0.6)
+	row.AnchorPoint, row.Position = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5)
 	gui.Enabled = true
 end
 
@@ -124,14 +132,14 @@ if not player:GetAttribute("ClientLoaded") then
 	player:GetAttributeChangedSignal("ClientLoaded"):Wait()
 end
 gui.Enabled = true
--- slow flight around the base behind the menu
+-- the jet waits on the airfield, the camera drifts a little
 local t0 = os.clock()
 RunService:BindToRenderStep("MenuCamera", Enum.RenderPriority.Camera.Value + 5, function()
 	local camera = workspace.CurrentCamera :: Camera
-	local a = (os.clock() - t0) * 0.05 + 0.9
-	local centre = (RUNWAY * CFrame.new(-250, 30, -60)).Position
+	local a = (os.clock() - t0) * 0.16
 	camera.CameraType = Enum.CameraType.Scriptable
-	camera.CFrame = CFrame.lookAt(centre + Vector3.new(math.cos(a) * 620, 190, math.sin(a) * 620), centre)
+	camera.FieldOfView = FOV
+	camera.CFrame = CFrame.lookAt(EYE + Vector3.new(math.sin(a) * 3, math.sin(a * 0.7) * 1.2, math.sin(a) * 4), LOOK)
 end)
 
 -- The server destroys the character after a crash; CharacterRemoving does not reach

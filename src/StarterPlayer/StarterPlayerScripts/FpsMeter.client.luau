@@ -10,9 +10,9 @@ end
 local gui = Instance.new("ScreenGui")
 gui.Name, gui.ResetOnSpawn, gui.DisplayOrder = "FpsMeter", false, 50
 local label = Instance.new("TextButton")
-label.AnchorPoint, label.Position, label.Size = Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, 4), UDim2.fromOffset(360, 26)
+label.AnchorPoint, label.Position, label.Size = Vector2.new(0, 1), UDim2.new(0, 6, 1, -4), UDim2.fromOffset(150, 18)
 label.BackgroundColor3, label.BackgroundTransparency = Color3.new(0, 0, 0), 0.45
-label.TextColor3, label.Font, label.TextSize = Color3.new(1, 1, 1), Enum.Font.GothamBold, 17
+label.TextColor3, label.Font, label.TextSize = Color3.new(1, 1, 1), Enum.Font.GothamBold, 11
 label.Parent = gui
 gui.Parent = game:GetService("Players").LocalPlayer:WaitForChild("PlayerGui")
 
@@ -44,7 +44,7 @@ RunService.Heartbeat:Connect(function()
 	local now = os.clock()
 	if now - since >= 0.5 then
 		local fps = frames / (now - since)
-		label.Text = string.format("FPS %d  ·  вода %s (нажми)", math.floor(fps + 0.5), if hidden then "ВЫКЛ" else "вкл")
+		label.Text = string.format("FPS %d  ·  вода %s", math.floor(fps + 0.5), if hidden then "ВЫКЛ" else "вкл")
 		label.TextColor3 = if fps >= 45 then Color3.fromRGB(140, 255, 150) elseif fps >= 25 then Color3.fromRGB(255, 220, 110) else Color3.fromRGB(255, 120, 110)
 		frames, since = 0, now
 	end

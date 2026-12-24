@@ -53,7 +53,7 @@ title.Text = "SKY FIGHTERS"
 local line = Instance.new("Frame")
 line.AnchorPoint = Vector2.new(0.5, 0.5)
 line.Size, line.Position = UDim2.new(0.22, 0, 0, 3), UDim2.fromScale(0.5, 0.455)
-line.BackgroundColor3 = Color3.fromRGB(120, 220, 140)
+line.BackgroundColor3 = Color3.fromRGB(255, 208, 70)
 line.BorderSizePixel = 0
 line.Parent = back
 
@@ -71,7 +71,7 @@ barCorner.CornerRadius = UDim.new(1, 0)
 barCorner.Parent = bar
 local fill = Instance.new("Frame")
 fill.Size = UDim2.fromScale(0, 1)
-fill.BackgroundColor3 = Color3.fromRGB(120, 220, 140)
+fill.BackgroundColor3 = Color3.fromRGB(255, 208, 70)
 fill.BorderSizePixel = 0
 fill.Parent = bar
 local fillCorner = barCorner:Clone()

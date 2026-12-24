@@ -9,13 +9,14 @@ local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("TargetConfig"))
 local CombatConfig = require(ReplicatedStorage.Shared:WaitForChild("CombatConfig"))
+local Ui = require(ReplicatedStorage.Shared:WaitForChild("GlassUi"))
 local remotes = ReplicatedStorage:WaitForChild("Remotes")
 local FireRocket = remotes:WaitForChild("FireRocket") :: RemoteEvent
 local TargetNotify = remotes:WaitForChild("TargetNotify") :: RemoteEvent
 
 local player = Players.LocalPlayer
 local jets = workspace:WaitForChild("Jets")
-local ORANGE, RED, GREEN, GOLD = Color3.fromRGB(255, 160, 50), Color3.fromRGB(255, 70, 60), Color3.fromRGB(140, 255, 160), Color3.fromRGB(255, 208, 70)
+local RED, GREEN, GOLD = Color3.fromRGB(255, 70, 60), Color3.fromRGB(140, 255, 160), Color3.fromRGB(255, 208, 70)
 
 local gui = Instance.new("ScreenGui")
 gui.Name = "TargetHUD"
@@ -39,45 +40,37 @@ local function text(parent: Instance, size: UDim2, pos: UDim2, color: Color3, ma
 	return l
 end
 
--- coins in the place of the old points
-local coinLabel = text(gui, UDim2.fromScale(0.3, 0.05), UDim2.fromScale(0.68, 0.02), GOLD, 24)
-coinLabel.TextXAlignment = Enum.TextXAlignment.Right
-task.spawn(function()
-	local hud = player.PlayerGui:WaitForChild("CombatHUD", 30)
-	for _, l in if hud then hud:GetChildren() else {} do
-		if l:IsA("TextLabel") and l.Position.X.Scale > 0.6 and l.Position.Y.Scale < 0.05 then
-			l.Visible = false
-		end
-	end
-end)
+-- coins
+local hud, root = Ui.Screen("TargetPanel")
+Ui.Follow(hud, gui)
+local purse = Ui.Make("Frame", { Name = "Coins", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -18, 0, 10), AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, 32) }, root)
+Ui.Glass(purse)
+Ui.Make("UIPadding", { PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 14) }, purse)
+Ui.Icon(purse, "coin", 20, Ui.Color.Gold, { Position = UDim2.fromOffset(0, 6) })
+local coinLabel = Ui.Text(purse, { Name = "Value", Text = "0", TextSize = 16, Position = UDim2.fromOffset(27, 0), Size = UDim2.fromOffset(0, 32), AutomaticSize = Enum.AutomaticSize.X })
 
--- rockets left
-local ammoLabel = text(gui, UDim2.fromScale(0.3, 0.04), UDim2.fromScale(0.68, 0.075), Color3.new(1, 1, 1), 18)
-ammoLabel.TextXAlignment = Enum.TextXAlignment.Right
+-- what is left of the weapons; on a phone the buttons show it
+local ammo = Ui.Make("Frame", { Name = "Ammo", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -18, 0, 50), Size = UDim2.fromOffset(164, 56) }, root)
+Ui.Glass(ammo, 14)
+local function ammoRow(icon: string, word: string, y: number): TextLabel
+	Ui.Icon(ammo, icon, 17, Ui.Color.White, { Position = UDim2.fromOffset(10, y + 4) })
+	Ui.Text(ammo, { Text = word, TextSize = 12, Position = UDim2.fromOffset(33, y), Size = UDim2.fromOffset(80, 25) })
+	return Ui.Text(ammo, { TextSize = 13, TextXAlignment = Enum.TextXAlignment.Right, Position = UDim2.fromOffset(94, y), Size = UDim2.fromOffset(60, 25) })
+end
+local rocketDots, flareDots = ammoRow("rocket", "Ракеты (R)", 3), ammoRow("flare", "Ловушки (Q)", 28)
 
 -- big message
-local banner = text(gui, UDim2.fromScale(0.6, 0.08), UDim2.fromScale(0.2, 0.2), GOLD, 40)
+local banner = text(gui, UDim2.fromScale(0.6, 0.065), UDim2.fromScale(0.2, 0.23), GOLD, 32)
 banner.TextTransparency, banner.TextStrokeTransparency = 1, 1
 
 -- rocket button (touch)
-local button = Instance.new("TextButton")
-button.Name = "Rocket"
-button.Size, button.Position = UDim2.fromScale(0.22, 0.22), UDim2.fromScale(0.575, 0.45)
-button.BackgroundColor3, button.BackgroundTransparency = ORANGE, 0.25
-button.Text, button.TextScaled, button.Font = "РАКЕТА", true, Enum.Font.GothamBold
-button.TextColor3, button.AutoButtonColor = Color3.new(1, 1, 1), false
-button.Parent = gui
-round(button, 0.5)
-Instance.new("UIAspectRatioConstraint").Parent = button
-local pad = Instance.new("UIPadding")
-pad.PaddingLeft, pad.PaddingRight = UDim.new(0.1, 0), UDim.new(0.1, 0)
-pad.Parent = button
+local button, buttonWord = Ui.FlightButton(root, "Rocket", "rocket", "Ракета", 92, 288, 124, Ui.Color.Rocket)
 
 local function isTouch(): boolean
 	return UserInputService.PreferredInput == Enum.PreferredInput.Touch
 end
 local function refreshInput()
-	button.Visible = isTouch()
+	button.Visible, ammo.Visible = isTouch(), not isTouch()
 end
 refreshInput()
 UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(refreshInput)
@@ -109,7 +102,7 @@ end
 local function fire()
 	local now = os.clock()
 	local body = myBody()
-	if not body or now - lastFire < Config.FireInterval then
+	if not body or now - lastFire < Config.FireInterval or player:GetAttribute("MapOpen") then
 		return
 	end
 	if ((player:GetAttribute("Rockets") or 0) :: number) <= 0 then
@@ -117,7 +110,12 @@ local function fire()
 	end
 	lastFire = now
 	-- the same direction as the green cross of the gun
-	FireRocket:FireServer((body.CFrame.LookVector * CombatConfig.BulletSpeed + body.AssemblyLinearVelocity).Unit)
+	-- with a finished lock (CombatClient) the rocket follows the enemy, then a new lock is needed
+	local prey = player:GetAttribute("LockId")
+	FireRocket:FireServer((body.CFrame.LookVector * CombatConfig.BulletSpeed + body.AssemblyLinearVelocity).Unit, prey)
+	if prey then
+		player:SetAttribute("LockId", nil)
+	end
 end
 
 local held = false
@@ -149,7 +147,7 @@ TargetNotify.OnClientEvent:Connect(function(kind, what, coins)
 		hitTarget = what
 		hitUntil = os.clock() + Config.BarTime
 	elseif kind == "destroyed" then
-		banner.Text = `Цель уничтожена: {what}   +{coins} монет`
+		banner.Text = `Цель уничтожена: {what}` .. (if coins > 0 then `   +{coins} монет` else "") -- houses give nothing
 		banner.TextTransparency, banner.TextStrokeTransparency = 0, 0.4
 		TweenService:Create(banner, TweenInfo.new(0.7, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false, 2.6), { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
 	end
@@ -174,10 +172,14 @@ RunService:BindToRenderStep("TargetHUD", Enum.RenderPriority.Camera.Value + 3, f
 		slow = 0.1
 		local stats = player:FindFirstChild("leaderstats")
 		local coins = stats and stats:FindFirstChild("Монеты") :: IntValue?
-		coinLabel.Text = `Монеты {coins and coins.Value or 0}`
+		coinLabel.Text = Ui.Spaced(if coins then coins.Value else 0)
 		local left = (player:GetAttribute("Rockets") or 0) :: number
-		ammoLabel.Text = (if isTouch() then "Ракеты " else "Ракеты (R) ") .. string.rep("●", left) .. string.rep("○", Config.MaxRockets - left)
-		ammoLabel.TextColor3 = if left > 0 then Color3.new(1, 1, 1) else RED
+		local flares = (player:GetAttribute("Flares") or 0) :: number
+		buttonWord.Text = `Ракета {left}`
+		rocketDots.Text = string.rep("●", left) .. string.rep("○", Config.MaxRockets - left)
+		flareDots.Text = string.rep("●", flares) .. string.rep("○", CombatConfig.FlareCharges - flares)
+		rocketDots.TextColor3 = if left > 0 then GOLD else RED
+		flareDots.TextColor3 = if flares > 0 then GOLD else RED
 	end
 	local t = hitTarget
 	if t and t.Parent and os.clock() < hitUntil and t:GetAttribute("Condition") ~= "Destroyed" then

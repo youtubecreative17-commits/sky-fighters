@@ -11,6 +11,7 @@ local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Fl
 local CombatConfig = require(ReplicatedStorage.Shared:WaitForChild("CombatConfig"))
 local Airfield = require(ReplicatedStorage.Shared:WaitForChild("AirfieldConfig"))
 local Control = require(ReplicatedStorage.Shared:WaitForChild("ControlConfig"))
+local Ui = require(ReplicatedStorage.Shared:WaitForChild("GlassUi"))
 local airport = workspace:WaitForChild("World"):WaitForChild("Airport")
 local RUNWAY = airport:GetAttribute("RunwayCFrame") :: CFrame
 local RUNWAY_LENGTH = airport:GetAttribute("RunwayLength") :: number
@@ -19,10 +20,11 @@ local RUNWAY_WIDTH = airport:GetAttribute("RunwayWidth") :: number
 local carrier = workspace.World:WaitForChild("AircraftCarrier", 5)
 local LANE = carrier and carrier:GetAttribute("LaneCFrame") :: CFrame?
 local ToCatapult = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("ToCatapult") :: RemoteEvent
+local Burner = ReplicatedStorage.Remotes:WaitForChild("Burner") :: RemoteEvent
 type Site = { cf: CFrame, touch: number, twoWay: boolean, title: string }
-local SITES: { Site } = { { cf = RUNWAY, touch = RUNWAY_LENGTH / 2 - 350, twoWay = true, title = "ПОСАДКА" } }
+local SITES: { Site } = { { cf = RUNWAY, touch = RUNWAY_LENGTH / 2 - 350, twoWay = true, title = "Полоса" } }
 if LANE then
-	table.insert(SITES, { cf = LANE, touch = Airfield.DeckTouchZ, twoWay = false, title = "АВИАНОСЕЦ" })
+	table.insert(SITES, { cf = LANE, touch = Airfield.DeckTouchZ, twoWay = false, title = "Авианосец" })
 end
 local CrashEvent = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("JetCrash") :: RemoteEvent
 
@@ -100,196 +102,90 @@ local function corner(parent: Instance, scale: number)
 	c.Parent = parent
 end
 
-local function label(name: string, parent: Instance, size: UDim2, pos: UDim2): TextLabel
-	local l = Instance.new("TextLabel")
-	l.Name = name
-	l.Size = size
-	l.Position = pos
-	l.BackgroundTransparency = 1
-	l.TextColor3 = Color3.fromRGB(140, 255, 160)
-	l.TextStrokeTransparency = 0.5
-	l.Font = Enum.Font.GothamBold
-	l.TextScaled = true
-	l.Parent = parent
-	local c = Instance.new("UITextSizeConstraint")
-	c.MaxTextSize = 28
-	c.Parent = l
-	return l
+-- what does not move with the world is drawn on its own screen in the common style (Shared.GlassUi)
+local ui = {}
+ui.gui, ui.root = Ui.Screen("FlightPanel")
+Ui.Follow(ui.gui, gui)
+Ui.Follow((Ui.Notices()), gui)
+ui.panel = Ui.Make("Frame", { Name = "Instruments", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 8) }, ui.root)
+Ui.Glass(ui.panel)
+local function instrument(name: string, index: number): TextLabel
+	if index > 0 then
+		Ui.Make("Frame", { Name = "Split", BackgroundColor3 = Ui.Color.White, BackgroundTransparency = 0.75, BorderSizePixel = 0, Position = UDim2.fromOffset(index * 130, 11), Size = UDim2.fromOffset(1, 18) }, ui.panel)
+	end
+	return Ui.Text(ui.panel, { Name = name, TextSize = 19, TextXAlignment = Enum.TextXAlignment.Center, Position = UDim2.fromOffset(index * 130, 0), Size = UDim2.fromOffset(130, 40) })
 end
-
-local panel = Instance.new("Frame")
-panel.Name = "Instruments"
-panel.Size = UDim2.fromScale(0.5, 0.09)
-panel.Position = UDim2.fromScale(0.25, 0.02)
-panel.BackgroundTransparency = 1
-panel.Parent = gui
-local speedLabel = label("Speed", panel, UDim2.fromScale(0.33, 1), UDim2.fromScale(0, 0))
-local altLabel = label("Altitude", panel, UDim2.fromScale(0.33, 1), UDim2.fromScale(0.335, 0))
-local thrLabel = label("Throttle", panel, UDim2.fromScale(0.33, 1), UDim2.fromScale(0.67, 0))
-local stallLabel = label("Stall", gui, UDim2.fromScale(0.4, 0.07), UDim2.fromScale(0.3, 0.13))
-stallLabel.Text = "СРЫВ ПОТОКА"
-stallLabel.TextColor3 = Color3.fromRGB(255, 70, 60)
-stallLabel.Visible = false
-local boundsLabel = label("Bounds", gui, UDim2.fromScale(0.6, 0.07), UDim2.fromScale(0.2, 0.2))
-boundsLabel.TextColor3 = Color3.fromRGB(255, 200, 60)
-boundsLabel.Visible = false
-
-local hint = label("KeyboardHint", gui, UDim2.fromScale(0.6, 0.04), UDim2.fromScale(0.2, 0.94))
-hint.TextColor3 = Color3.fromRGB(230, 230, 230)
-hint.Text = (if Config.InvertPitch then "W/S нос вверх/вниз" else "W/S нос вниз/вверх") .. " · A/D крен · Shift/Ctrl газ · Пробел форсаж · G шасси"
-local guideLabel = label("Guide", gui, UDim2.fromScale(0.7, 0.06), UDim2.fromScale(0.15, 0.27))
-guideLabel.TextColor3 = Color3.fromRGB(255, 236, 150)
-guideLabel.Visible = false
-local gearLabel = label("Gear", gui, UDim2.fromScale(0.2, 0.035), UDim2.fromScale(0.4, 0.105))
-gearLabel.Text = "ШАССИ ВЫПУЩЕНО"
-gearLabel.Visible = false
+local speedLabel = instrument("Speed", 0)
+local altLabel = instrument("Altitude", 1)
+local thrLabel = instrument("Throttle", 2) -- phones have it on the throttle itself
+local stallLabel = Ui.Notice("Stall", 1, Ui.Color.White)
+stallLabel.Text = "Срыв потока: опусти нос"
+stallLabel.BackgroundColor3, stallLabel.BackgroundTransparency = Ui.Color.Red, 0.15
+local boundsLabel = Ui.Notice("Bounds", 3, Ui.Color.Gold)
+local guideLabel = Ui.Notice("Guide", 4)
+local gearLabel = Ui.Notice("Gear", 6, Ui.Color.Soft)
+gearLabel.Text = "Шасси выпущено"
+local hint = Ui.Text(ui.root, {
+	Name = "KeyboardHint", TextSize = 11, TextColor3 = Ui.Color.Soft, TextStrokeTransparency = 0.6, TextXAlignment = Enum.TextXAlignment.Center,
+	AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -6), Size = UDim2.new(1, -20, 0, 14),
+})
 
 -- touch controls
-local touchRoot = Instance.new("Frame")
-touchRoot.Name = "TouchControls"
-touchRoot.Size = UDim2.fromScale(1, 1)
-touchRoot.BackgroundTransparency = 1
-touchRoot.Parent = gui
+local touchRoot = Ui.Make("Frame", { Name = "TouchControls", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 }, ui.root) :: Frame
 
--- a finger needs at least 44 points; on tablets the controls stop growing
-local function fingerSize(target: Instance, min: number, max: number)
-	local c = Instance.new("UISizeConstraint")
-	c.MinSize = Vector2.new(min, min)
-	c.MaxSize = Vector2.new(max, max)
-	c.Parent = target
-end
+local stickBase = Ui.Make("Frame", { Name = "StickBase", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 22, 1, -18), Size = UDim2.fromOffset(158, 158), Active = true }, touchRoot) :: Frame
+Ui.Glass(stickBase)
+stickBase.BackgroundTransparency = 0.6
+local knob = Ui.Make("Frame", {
+	Name = "Knob", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(66, 66),
+	BackgroundColor3 = Ui.Color.White, BackgroundTransparency = 0.25, BorderSizePixel = 0,
+}, stickBase) :: Frame
+Ui.Round(knob)
 
-local stickBase = Instance.new("Frame")
-stickBase.Name = "StickBase"
-stickBase.Size = UDim2.fromScale(0.5, 0.46)
-stickBase.AnchorPoint = Vector2.new(0, 1)
-stickBase.Position = UDim2.fromScale(0.02, 0.97)
-fingerSize(stickBase, 110, 190)
-stickBase.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
-stickBase.BackgroundTransparency = 0.8
-stickBase.Active = true
-stickBase.Parent = touchRoot
-corner(stickBase, 0.5)
-local aspect = Instance.new("UIAspectRatioConstraint")
-aspect.Parent = stickBase
-local knob = Instance.new("Frame")
-knob.Name = "Knob"
-knob.Size = UDim2.fromScale(0.42, 0.42)
-knob.AnchorPoint = Vector2.new(0.5, 0.5)
-knob.Position = UDim2.fromScale(0.5, 0.5)
-knob.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
-knob.BackgroundTransparency = 0.35
-knob.Parent = stickBase
-corner(knob, 0.5)
-
-local throttleBar = Instance.new("Frame")
-throttleBar.Name = "ThrottleBar"
-throttleBar.Size = UDim2.fromScale(0.07, 0.5)
-throttleBar.Position = UDim2.fromScale(0.9, 0.38)
-throttleBar.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
-throttleBar.BackgroundTransparency = 0.4
-throttleBar.Active = true
-throttleBar.Parent = touchRoot
-corner(throttleBar, 0.2)
-local throttleFill = Instance.new("Frame")
-throttleFill.Name = "Fill"
-throttleFill.AnchorPoint = Vector2.new(0, 1)
-throttleFill.Position = UDim2.fromScale(0, 1)
-throttleFill.Size = UDim2.fromScale(1, Config.StartThrottle)
-throttleFill.BackgroundColor3 = Color3.fromRGB(120, 230, 140)
-throttleFill.Parent = throttleBar
-corner(throttleFill, 0.2)
-local thrText = label("Caption", throttleBar, UDim2.fromScale(1.6, 0.08), UDim2.fromScale(-0.3, -0.1))
-thrText.Text = "ГАЗ"
-
--- throttle steps for phones: hold + / − beside the slider (the slider still works);
+-- throttle: one pill; hold + / − or drag the gold column;
 -- holding − at zero throttle opens the air brake
+ui.throttle = Ui.Make("Frame", { Name = "Throttle", AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -18, 1, -18), Size = UDim2.fromOffset(58, 306) }, touchRoot)
+Ui.Glass(ui.throttle)
+local throttleBar = Ui.Make("Frame", {
+	Name = "ThrottleBar", Position = UDim2.fromOffset(9, 52), Size = UDim2.fromOffset(40, 172), Active = true,
+	BackgroundColor3 = Ui.Color.White, BackgroundTransparency = 0.88, BorderSizePixel = 0,
+}, ui.throttle) :: Frame
+Ui.Round(throttleBar, 10)
+local throttleFill = Ui.Make("Frame", {
+	Name = "Fill", AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.fromScale(1, Config.StartThrottle),
+	BackgroundColor3 = Ui.Color.Gold, BorderSizePixel = 0,
+}, throttleBar) :: Frame
+Ui.Round(throttleFill, 10)
+local thrText = Ui.Text(ui.throttle, { Name = "Caption", Text = "", TextSize = 14, TextXAlignment = Enum.TextXAlignment.Center, Position = UDim2.fromOffset(0, 228), Size = UDim2.new(1, 0, 0, 20) })
 local function throttleButton(name: string, text: string, y: number): TextButton
-	local b = Instance.new("TextButton")
-	b.Name = name
-	b.Size = UDim2.fromScale(0.07, 0.1)
-	b.AnchorPoint = Vector2.new(0, 1) -- y is the bottom edge
-	b.Position = UDim2.fromScale(0.9, y)
-	b.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
-	b.BackgroundTransparency = 0.35
-	b.Text = text
-	b.TextScaled = true
-	b.Font = Enum.Font.GothamBold
-	b.TextColor3 = Color3.fromRGB(140, 255, 160)
-	b.AutoButtonColor = false
-	b.Parent = touchRoot
-	corner(b, 0.25)
-	local c = Instance.new("UISizeConstraint")
-	c.MinSize = Vector2.new(46, 44)
-	c.Parent = b
-	return b
+	return Ui.Make("TextButton", {
+		Name = name, Text = text, Font = Ui.Font, TextSize = 28, TextColor3 = Ui.Color.White, BackgroundTransparency = 1, AutoButtonColor = false,
+		Position = UDim2.fromOffset(0, y), Size = UDim2.fromOffset(58, 50),
+	}, ui.throttle)
 end
-local thrUpButton = throttleButton("ThrottleUp", "+", 0.315)
-local thrDownButton = throttleButton("ThrottleDown", "−", 0.99)
+local thrUpButton = throttleButton("ThrottleUp", "+", 0)
+local thrDownButton = throttleButton("ThrottleDown", "−", 252)
 local touchThrottle = 0 -- +1 / -1 while a button is held
 local brakeHeld = false
 
-local abButton = Instance.new("TextButton")
-abButton.Name = "Afterburner"
-abButton.Size = UDim2.fromScale(0.21, 0.21)
-abButton.AnchorPoint = Vector2.new(1, 1)
-abButton.Position = UDim2.fromScale(0.875, 0.97)
-fingerSize(abButton, 54, 92)
-abButton.BackgroundColor3 = Color3.fromRGB(255, 120, 40)
-abButton.BackgroundTransparency = 0.3
-abButton.Text = "ФОРСАЖ"
-abButton.TextScaled = true
-abButton.Font = Enum.Font.GothamBold
-abButton.TextColor3 = Color3.new(1, 1, 1)
-abButton.AutoButtonColor = false
-abButton.Parent = touchRoot
-corner(abButton, 0.5)
-local abAspect = Instance.new("UIAspectRatioConstraint")
-abAspect.Parent = abButton
-
-local gearButton = Instance.new("TextButton")
-gearButton.Name = "GearButton"
-gearButton.Size = UDim2.fromScale(0.17, 0.17)
-gearButton.AnchorPoint = Vector2.new(1, 1)
-gearButton.Position = UDim2.fromScale(0.765, 0.97)
-fingerSize(gearButton, 46, 76)
-gearButton.BackgroundColor3 = Color3.fromRGB(70, 110, 150)
-gearButton.BackgroundTransparency = 0.3
-gearButton.Text = "ШАССИ"
-gearButton.TextScaled = true
-gearButton.Font = Enum.Font.GothamBold
-gearButton.TextColor3 = Color3.new(1, 1, 1)
-gearButton.AutoButtonColor = false
-gearButton.Parent = touchRoot
-corner(gearButton, 0.5)
-local gearAspect = Instance.new("UIAspectRatioConstraint")
-gearAspect.Parent = gearButton
+local abButton = Ui.FlightButton(touchRoot, "Afterburner", "burn", "Форсаж", 76, 194, 56)
+local gearButton = Ui.FlightButton(touchRoot, "GearButton", "gear", "Шасси", 54, 284, 45)
 
 local function setGear(down: boolean)
 	gearDown = down
 	for _, p in ipairs(gearParts) do
 		p.Transparency = if down then 0 else 1
 	end
+	local line = gearButton:FindFirstChild("Line") :: UIStroke
+	line.Color, line.Thickness, line.Transparency = if down then Ui.Color.Gold else Ui.Color.White, if down then 2 else 1, if down then 0 else 0.8
 end
 
 -- shown while the jet stands on the carrier deck
-local catapultButton = Instance.new("TextButton")
-catapultButton.Name = "ToCatapult"
-catapultButton.Size = UDim2.fromScale(0.3, 0.1)
-catapultButton.Position = UDim2.fromScale(0.35, 0.72)
-catapultButton.BackgroundColor3 = Color3.fromRGB(58, 120, 78)
-catapultButton.BackgroundTransparency = 0.15
-catapultButton.Text = "НА КАТАПУЛЬТУ (E)"
-catapultButton.TextScaled = true
-catapultButton.Font = Enum.Font.GothamBold
-catapultButton.TextColor3 = Color3.new(1, 1, 1)
-catapultButton.Visible = false
-catapultButton.Parent = gui
-corner(catapultButton, 0.3)
-local catapultPad = Instance.new("UIPadding")
-catapultPad.PaddingTop = UDim.new(0.2, 0)
-catapultPad.PaddingBottom = UDim.new(0.2, 0)
-catapultPad.Parent = catapultButton
+local catapultButton = Ui.Make("TextButton", {
+	Name = "ToCatapult", Text = "", Font = Ui.Font, TextSize = 14, TextColor3 = Ui.Color.Ink, BackgroundColor3 = Ui.Color.Gold, BorderSizePixel = 0,
+	AnchorPoint = Vector2.new(0.5, 1), Size = UDim2.fromOffset(190, 44), Visible = false,
+}, ui.root) :: TextButton
+Ui.Round(catapultButton, 14)
 local function askCatapult()
 	if catapultButton.Visible then
 		ToCatapult:FireServer()
@@ -299,16 +195,12 @@ catapultButton.Activated:Connect(askCatapult)
 
 local autoButton = catapultButton:Clone()
 autoButton.Name = "AutoLand"
-autoButton.Size = UDim2.fromScale(0.28, 0.075)
-autoButton.Position = UDim2.fromScale(0.36, 0.79)
-autoButton.BackgroundColor3 = Color3.fromRGB(52, 96, 150)
-autoButton.Parent = gui
-local modeLabel = label("Mode", gui, UDim2.fromScale(0.24, 0.04), UDim2.fromScale(0.75, 0.94))
-modeLabel.TextColor3 = Color3.fromRGB(230, 230, 230)
-modeLabel.TextXAlignment = Enum.TextXAlignment.Right
+autoButton.TextColor3, autoButton.Size = Ui.Color.White, UDim2.fromOffset(160, 36)
+Ui.Glass(autoButton, 14)
+autoButton.Parent = ui.root
 local aimRing = Instance.new("Frame")
 aimRing.Name = "AimRing"
-aimRing.Size = UDim2.fromOffset(34, 34)
+aimRing.Size = UDim2.fromOffset(18, 18)
 aimRing.AnchorPoint = Vector2.new(0.5, 0.5)
 aimRing.BackgroundTransparency = 1
 aimRing.Visible = false
@@ -348,7 +240,7 @@ UserInputService.InputBegan:Connect(function(input, processed)
 		if body then
 			syncAim(body.CFrame.LookVector)
 		end
-		notice(if mouse.on then "УПРАВЛЕНИЕ: МЫШЬ" else "УПРАВЛЕНИЕ: КЛАВИШИ", 1.5)
+		notice(if mouse.on then "Управление: мышь" else "Управление: клавиши", 1.5)
 		refreshHint()
 	end
 end)
@@ -363,15 +255,18 @@ local function refreshInputMode()
 	local touch = UserInputService.PreferredInput == Enum.PreferredInput.Touch
 	touchRoot.Visible = touch
 	hint.Visible = not touch
-	catapultButton.Text = if touch then "НА КАТАПУЛЬТУ" else "НА КАТАПУЛЬТУ (E)"
-	modeLabel.Visible = not touch
-	-- fingers need taller buttons than the mouse
-	catapultButton.Size = UDim2.fromScale(0.3, if touch then 0.17 else 0.1)
-	catapultButton.Position = UDim2.fromScale(0.35, if touch then 0.68 else 0.72)
-	autoButton.Size = UDim2.fromScale(0.28, if touch then 0.16 else 0.075)
-	autoButton.Position = UDim2.fromScale(0.36, if touch then 0.7 else 0.79)
-	modeLabel.Text = if mouse.on then "МЫШЬ · сменить: M" else "КЛАВИШИ · сменить: M"
-	hint.Text = (if mouse.on then "Мышь: куда лететь · ЛКМ огонь" else "W/S нос вверх/вниз · A/D поворот · ЛКМ огонь") .. " · X/Z или колесо газ · Пробел форсаж · G шасси · L посадка"
+	catapultButton.Text = if touch then "На катапульту" else "На катапульту (E)"
+	-- on a phone the lower middle is between the stick and the weapons
+	catapultButton.Position = UDim2.new(0.5, if touch then -40 else 0, 1, if touch then -62 else -66)
+	autoButton.Position = UDim2.new(0.5, if touch then -58 else 0, 1, -62)
+	thrLabel.Visible = not touch
+	ui.panel.Size = UDim2.fromOffset(if touch then 260 else 390, 40)
+	for _, split in ui.panel:GetChildren() do
+		if split.Name == "Split" and split.Position.X.Offset > 200 then
+			split.Visible = not touch
+		end
+	end
+	hint.Text = (if mouse.on then "Мышь: куда лететь" else "W/S нос, A/D поворот") .. " · ЛКМ огонь · X/Z или колесо: газ · Пробел: форсаж · G: шасси · L: посадка · M: " .. (if mouse.on then "клавиши" else "мышь")
 end
 refreshHint = refreshInputMode
 refreshInputMode()
@@ -423,6 +318,7 @@ end)
 abButton.InputBegan:Connect(function(input)
 	if isPress(input) then
 		touchAfterburner = true
+		ui.burnInput = input
 	end
 end)
 for _, pair in ipairs({ { thrUpButton, 1 }, { thrDownButton, -1 } }) do
@@ -441,12 +337,12 @@ for _, pair in ipairs({ { thrUpButton, 1 }, { thrDownButton, -1 } }) do
 end
 -- mouse wheel: 10% per notch
 UserInputService.InputChanged:Connect(function(input, processed)
-	if not processed and gui.Enabled and input.UserInputType == Enum.UserInputType.MouseWheel and not usingTouch() then
+	if not processed and gui.Enabled and input.UserInputType == Enum.UserInputType.MouseWheel and not usingTouch() and not player:GetAttribute("MapOpen") then
 		throttle = math.clamp(throttle + (if input.Position.Z > 0 then 0.1 else -0.1), 0, 1)
 	end
 end)
-abButton.InputEnded:Connect(function(input)
-	if isPress(input) then
+UserInputService.InputEnded:Connect(function(input) -- also when the finger leaves after a crash
+	if input == ui.burnInput then
 		touchAfterburner = false
 	end
 end)
@@ -641,7 +537,7 @@ local function groundForces(cf: CFrame, v: Vector3, accel: Vector3, dt: number):
 		local deck = LANE and LANE:PointToObjectSpace(cf.Position)
 		local onShip = deck and math.abs(deck.X) < Airfield.DeckHalfX and math.abs(deck.Z) < Airfield.DeckHalfZ
 		if airTime > 4 and not onShip then
-			notice(if -vn < 22 then "ОТЛИЧНАЯ ПОСАДКА! УБЕРИ ГАЗ" else "ПОСАДКА! УБЕРИ ГАЗ", 3)
+			notice(if -vn < 22 then "Отличная посадка! Убери газ" else "Посадка! Убери газ", 3)
 		end
 		grounded = true
 	end
@@ -700,7 +596,7 @@ local function findLanding(pos: Vector3): Auto?
 			local cost = Vector3.new(l.X, 0, l.Z - site.touch - Control.EntryDist).Magnitude
 			if reach < Control.AutoRange and cost < bestCost then
 				bestCost = cost
-				best = { frame = frame, touch = site.touch, title = if i == 1 then "АЭРОДРОМ" else "АВИАНОСЕЦ", ship = i > 1, phase = "join", since = os.clock(), side = if l.X > 0 then 1 else -1 }
+				best = { frame = frame, touch = site.touch, title = if i == 1 then "Аэродром" else "Авианосец", ship = i > 1, phase = "join", since = os.clock(), side = if l.X > 0 then 1 else -1 }
 			end
 		end
 	end
@@ -724,11 +620,11 @@ end
 
 toggleAuto = function()
 	if auto then
-		stopAuto("АВТОПОСАДКА ВЫКЛЮЧЕНА")
+		stopAuto("Автопосадка выключена")
 	elseif body and not grounded and not crashed and not catapult then
 		auto = findLanding(body.Position)
 		if auto then
-			notice(`АВТОПОСАДКА: {auto.title}`, 2.5)
+			notice(if auto.ship then "Автопосадка на авианосец" else "Автопосадка на полосу", 2.5)
 		end
 	end
 end
@@ -791,7 +687,7 @@ local function fly(a: Auto, cf: CFrame, v: Vector3): (number, number)
 		if dist < 600 and dist > -100 and height > 6 and (math.abs(l.X) > (if a.ship then 28 else 45) or math.abs(height - path) > 45) then
 			a.phase = "around"
 			a.since = os.clock()
-			notice("УХОЖУ НА ВТОРОЙ КРУГ", 2)
+			notice("Ухожу на второй круг", 2)
 		end
 	end
 	throttle = math.clamp(0.32 + (wantSpeed - speed) * 0.012, 0, 1)
@@ -814,7 +710,7 @@ local function rollOut(a: Auto, cf: CFrame, v: Vector3): (number, number)
 	end
 	throttle = 0
 	if v.Magnitude < 3 and not arrest then
-		stopAuto("ПОСАДКА ВЫПОЛНЕНА")
+		stopAuto("Посадка выполнена")
 	end
 	return math.clamp(-l.X * 0.01 - lv.X * 0.02, -0.3, 0.3), 0
 end
@@ -868,7 +764,7 @@ local function catapultForces(cf: CFrame, v: Vector3, accel: Vector3): Vector3
 				c.state = "hold"
 			elseif now - c.at > Airfield.CatapultCountdown then
 				c.state = "run"
-				notice("ПУСК!", 1.5)
+				notice("Пуск!", 1.5)
 			end
 		end
 		want = Vector3.new(-30 * l.X - 10 * lv.X, 0, -30 * l.Z - 10 * lv.Z)
@@ -898,7 +794,7 @@ local function arrestForces(cf: CFrame, v: Vector3, accel: Vector3): Vector3
 				a = { decel = math.clamp(v.Magnitude ^ 2 / (2 * Airfield.ArrestDistance), 60, 280) }
 				arrest = a
 				throttle = 0
-				notice(`ЗАЦЕП! ТРОС {i}`, 2.5)
+				notice(`Зацеп! Трос {i}`, 2.5)
 				break
 			end
 		end
@@ -943,7 +839,7 @@ local function step(dt: number)
 	local stickX, stickY, afterburner = readControls(dt)
 	local manual = math.abs(stickX) > 0.05 or math.abs(stickY) > 0.05
 	if auto and manual then
-		stopAuto("АВТОПОСАДКА ВЫКЛЮЧЕНА")
+		stopAuto("Автопосадка выключена")
 	end
 	local turnRate: number?, climbRate = nil, 0
 	airbrake = 0
@@ -1097,11 +993,24 @@ local function step(dt: number)
 	for _, f in ipairs(flames) do
 		f.Transparency = afterburner and 0.25 or 1
 	end
+	if jet then -- heard by JetSounds, only on this client
+		jet:SetAttribute("Throttle", math.round(throttle * 50) / 50)
+		if jet:GetAttribute("Afterburner") ~= afterburner then
+			Burner:FireServer(afterburner) -- the others see the flame
+		end
+		jet:SetAttribute("Afterburner", afterburner)
+		jet:SetAttribute("Gear", gearDown)
+		jet:SetAttribute("Ground", grounded)
+		jet:SetAttribute("Brake", airbrake > 0 and not auto)
+		jet:SetAttribute("Catapult", catapult ~= nil and catapult.state == "run")
+		jet:SetAttribute("Wire", arrest ~= nil)
+		jet:SetAttribute("Stall", not grounded and airTime > 2 and (math.abs(lastAlpha) > Config.StallAlpha or speed < Config.StallWarnSpeed))
+	end
 end
 
 -- ===== camera & HUD =====
 -- camera shake: very high speed, afterburner, and hits (the jet's Health going down)
-local shakeHit, lastHealth = 0, nil :: number?
+local shakeHit, shakeStall, shakeLow, lastHealth = 0, 0, 0, nil :: number?
 local function shake(dt: number, speed: number): CFrame
 	local amp = 0
 	if not grounded then
@@ -1110,6 +1019,13 @@ local function shake(dt: number, speed: number): CFrame
 			amp += 0.3
 		end
 	end
+	-- without speed the air tears off the wings and the whole jet trembles
+	local stalled = not gearDown and jet ~= nil and jet:GetAttribute("Stall") == true
+	shakeStall += ((if stalled then 1 else 0) - shakeStall) * (1 - math.exp(-dt * 4))
+	amp += shakeStall * 0.9
+	-- the ground is straight ahead (JetSounds looks for it): a light tremble instead of an alarm
+	shakeLow += ((if player:GetAttribute("GroundAhead") then 1 else 0) - shakeLow) * (1 - math.exp(-dt * 6))
+	amp += shakeLow * 0.6
 	local h = jet and jet:GetAttribute("Health")
 	if typeof(h) == "number" then
 		if lastHealth and h < lastHealth - 0.5 then
@@ -1135,8 +1051,8 @@ local function render(dt: number)
 	end
 	local cf = body.CFrame
 	local speed = body.AssemblyLinearVelocity.Magnitude
-	-- the mouse is free in menus and while the jet stands still (to press the buttons)
-	local steering = mouse.on and not usingTouch() and not crashed and not (grounded and speed < 6)
+	-- the mouse is free in menus, on the big map and while the jet stands still (to press the buttons)
+	local steering = mouse.on and not usingTouch() and not crashed and not (grounded and speed < 6) and not player:GetAttribute("MapOpen")
 	if steering and not mouse.was then
 		syncAim(cf.LookVector)
 	end
@@ -1183,16 +1099,19 @@ local function render(dt: number)
 	hudAt = os.clock() + HUD_EVERY
 	speedLabel.Text = `{math.floor(speed * Config.SpeedDisplayFactor)} км/ч`
 	altLabel.Text = `{math.floor(cf.Position.Y)} м`
-	thrLabel.Text = if airbrake > 0 and not auto then "ТОРМОЗ" else `ГАЗ {math.floor(throttle * 100)}%`
+	local percent = math.floor(throttle * 100 + 0.5)
+	thrLabel.Text = if airbrake > 0 and not auto then "Тормоз" else `Газ {percent}%`
+	thrText.Text = if airbrake > 0 and not auto then "Тормоз" else `{percent}%`
+	thrText.TextSize = if airbrake > 0 and not auto then 12 else 14
 	throttleFill.Size = UDim2.fromScale(1, throttle)
 	stallLabel.Visible = not grounded and airTime > 2 and (math.abs(lastAlpha) > Config.StallAlpha or speed < Config.StallWarnSpeed)
-	gearLabel.Visible = gearDown
+	gearLabel.Visible = gearDown and not grounded and not usingTouch() -- the phone button shows it itself
 	local onDeck = grounded and jet ~= nil and jet:GetAttribute("OnCarrier") == true
 	catapultButton.Visible = onDeck and speed < 6 and not catapult and not arrest
 	local place = if grounded or catapult then nil else (auto or findLanding(cf.Position))
 	autoButton.Visible = place ~= nil and airTime > 3
 	if place then
-		autoButton.Text = (if auto then "ОТМЕНИТЬ ПОСАДКУ" else `АВТОПОСАДКА: {place.title}`) .. (if usingTouch() then "" else " (L)")
+		autoButton.Text = (if auto then "Отменить посадку" elseif place.ship then "Сесть на авианосец" else "Сесть на полосу") .. (if usingTouch() then "" else " (L)")
 	end
 	local guide = ""
 	if os.clock() < noticeUntil then
@@ -1201,46 +1120,46 @@ local function render(dt: number)
 		local hp = jet and jet:GetAttribute("Health")
 		local maxHp = jet and jet:GetAttribute("MaxHealth")
 		if catapult then
-			guide = if catapult.state == "hold" then "ДАЙ ПОЛНЫЙ ГАЗ ДЛЯ ПУСКА" elseif catapult.state == "count" then "ПРИГОТОВЬСЯ..." else "ПУСК!"
+			guide = if catapult.state == "hold" then "Дай полный газ для пуска" elseif catapult.state == "count" then "Приготовься..." else "Пуск!"
 		elseif arrest then
-			guide = "ТОРМОЖЕНИЕ"
+			guide = "Торможение"
 		elseif onDeck and speed > 60 and LANE and LANE:PointToObjectSpace(cf.Position).Z < Airfield.WireZ[#Airfield.WireZ] - Airfield.HookBack then
-			guide = "МИМО ТРОСОВ! ПОЛНЫЙ ГАЗ"
+			guide = "Мимо тросов! Полный газ"
 		elseif speed < 6 and typeof(hp) == "number" and typeof(maxHp) == "number" and hp < maxHp then
-			guide = `РЕМОНТ {math.floor(hp / maxHp * 100)}%`
+			guide = `Ремонт {math.floor(hp / maxHp * 100)}%`
 		elseif onDeck then
-			guide = "ВСТАНЬ НА КАТАПУЛЬТУ"
+			guide = "Встань на катапульту"
 		elseif throttle < 0.03 then
-			guide = if speed < 6 then "ДОБАВЬ ГАЗ ДЛЯ ВЗЛЁТА" else "ТОРМОЖЕНИЕ"
+			guide = if speed < 6 then "Добавь газ для взлёта" else "Торможение"
 		elseif speed < Airfield.RotateSpeed then
-			guide = "РАЗБЕГ"
+			guide = "Разбег"
 		else
-			guide = "ТЯНИ НОС ВВЕРХ"
+			guide = "Тяни нос вверх"
 		end
 	elseif auto then
-		guide = if auto.phase == "final" then "АВТОПОСАДКА: СНИЖЕНИЕ" elseif auto.phase == "around" then "АВТОПОСАДКА: ВТОРОЙ КРУГ" else "АВТОПОСАДКА: ЗАХОД НА ПОЛОСУ"
+		guide = if auto.phase == "final" then "Автопосадка: снижение" elseif auto.phase == "around" then "Автопосадка: второй круг" else "Автопосадка: заход на полосу"
 	elseif airTime > 6 then
 		local dist, above, side, site = approach(cf.Position, body.AssemblyLinearVelocity)
 		if dist then
 			local words = { `{site.title} {math.floor(dist / 10) * 10} м` }
 			local tolY, tolX = 15 + dist * 0.025, 18 + dist * 0.03
 			if above > tolY then
-				table.insert(words, "▼ НИЖЕ")
+				table.insert(words, "▼ Ниже")
 			elseif above < -tolY then
-				table.insert(words, "▲ ВЫШЕ")
+				table.insert(words, "▲ Выше")
 			end
 			if side > tolX then
-				table.insert(words, "◀ ЛЕВЕЕ")
+				table.insert(words, "◀ Левее")
 			elseif side < -tolX then
-				table.insert(words, "ПРАВЕЕ ▶")
+				table.insert(words, "Правее ▶")
 			end
 			if speed > Airfield.MaxLandingSpeed and dist < 4000 then
-				table.insert(words, "СБАВЬ ГАЗ")
+				table.insert(words, "Сбавь газ")
 			elseif speed < 155 then
-				table.insert(words, "ДОБАВЬ ГАЗ")
+				table.insert(words, "Добавь газ")
 			end
 			if #words == 1 then
-				table.insert(words, "КУРС ВЕРНЫЙ")
+				table.insert(words, "Курс верный")
 			end
 			guide = table.concat(words, " · ")
 		end
@@ -1250,7 +1169,7 @@ local function render(dt: number)
 	local deadline = jet and jet:GetAttribute("OutOfBoundsDeadline")
 	if typeof(deadline) == "number" then
 		local left = math.max(0, math.ceil(deadline - workspace:GetServerTimeNow()))
-		boundsLabel.Text = `ВЕРНИТЕСЬ В ЗОНУ БОЯ: {left}`
+		boundsLabel.Text = `Вернитесь в зону боя: {left}`
 		boundsLabel.Visible = true
 	else
 		boundsLabel.Visible = false
@@ -1269,6 +1188,8 @@ local function unbind()
 	catapult, arrest, lastHookZ, launched = nil, nil, nil, false
 	catapultButton.Visible = false
 	auto = nil
+	resetStick()
+	touchAfterburner, touchThrottle = false, 0
 	mouse.was, mouse.camDir = false, nil
 	autoButton.Visible, aimRing.Visible = false, false
 	UserInputService.MouseBehavior = Enum.MouseBehavior.Default
@@ -1398,11 +1319,10 @@ loadingGui.IgnoreGuiInset = true
 loadingGui.DisplayOrder = 10
 local loadingBack = Instance.new("Frame")
 loadingBack.Size = UDim2.fromScale(1, 1)
-loadingBack.BackgroundColor3 = Color3.fromRGB(12, 20, 30)
+loadingBack.BackgroundColor3 = Ui.Color.Glass
 loadingBack.BorderSizePixel = 0
 loadingBack.Parent = loadingGui
-local loadingLabel = label("Loading", loadingBack, UDim2.fromScale(0.6, 0.1), UDim2.fromScale(0.2, 0.45))
-loadingLabel.Text = "ПОДГОТОВКА К ВЫЛЕТУ..."
+Ui.Text(loadingBack, { Name = "Loading", Text = "Готовим самолёт...", TextSize = 24, TextXAlignment = Enum.TextXAlignment.Center, Size = UDim2.fromScale(1, 1) })
 loadingGui.Parent = player:WaitForChild("PlayerGui")
 
 if not game:IsLoaded() then
