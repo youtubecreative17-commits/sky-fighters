@@ -179,6 +179,23 @@ function GlassUi.Notice(name: string, order: number, color: Color3?): TextLabel
 	return l
 end
 
+-- the face of a player; the golden frame (sold in the shop) is the second result
+local FRAME = "rbxassetid://135978620386685"
+function GlassUi.Avatar(parent: Instance, userId: number, size: number, props: { [string]: any }?, framed: boolean?): (Frame, ImageLabel)
+	local box = make("Frame", { Name = "Avatar", BackgroundTransparency = 1, Size = UDim2.fromOffset(size, size) }, nil)
+	for k, v in props or {} do
+		box[k] = v
+	end
+	local face = make("ImageLabel", {
+		Name = "Face", Image = `rbxthumb://type=AvatarHeadShot&id={math.max(userId, 1)}&w=150&h=150`, BackgroundColor3 = GlassUi.Color.Glass, BackgroundTransparency = 0.2,
+		BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.66, 0.66),
+	}, box)
+	GlassUi.Round(face, 6)
+	local frame = make("ImageLabel", { Name = "Frame", Image = FRAME, BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 2, Visible = framed == true }, box)
+	box.Parent = parent
+	return box, frame
+end
+
 function GlassUi.Spaced(n: number): string -- 12650 -> 12 650
 	local s = tostring(math.floor(n))
 	local left = string.reverse((string.gsub(string.reverse(s), "(%d%d%d)", "%1 ")))

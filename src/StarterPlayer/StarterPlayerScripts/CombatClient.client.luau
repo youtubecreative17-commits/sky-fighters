@@ -128,6 +128,22 @@ local function flashText(l: TextLabel, text: string, hold: number)
 	TweenService:Create(l, TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false, hold), { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
 end
 
+-- the face of the one who shot me down, in his golden frame if he has it
+local killerFace: Frame? = nil
+local function showKiller(userId: any)
+	if killerFace then
+		killerFace:Destroy()
+		killerFace = nil
+	end
+	if typeof(userId) ~= "number" then
+		return
+	end
+	local killer = Players:GetPlayerByUserId(userId)
+	local box = Ui.Avatar(noticeGui, userId, 96, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 0.25) }, killer ~= nil and killer:GetAttribute("WearFrame") ~= nil)
+	killerFace = box
+	task.delay(3.4, box.Destroy, box)
+end
+
 -- fire button (touch)
 local fireButton = Ui.FlightButton(hudRoot, "Fire", "gun", "Огонь", 80, 183, 175, Ui.Color.Red)
 
@@ -366,6 +382,7 @@ Notify.OnClientEvent:Connect(function(kind, a, b, name)
 		flashText(killPopup, a, 3)
 	elseif kind == "shotDown" then
 		flashText(notice, `Тебя сбил {a}`, 3)
+		showKiller(b)
 	elseif kind == "damaged" then
 		damageFlash.BackgroundTransparency = 0.75
 		TweenService:Create(damageFlash, TweenInfo.new(0.35), { BackgroundTransparency = 1 }):Play()

@@ -1,0 +1,17 @@
+<body style="margin:0;background:#9fc3df"><script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+const R=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});document.body.append(R.domElement);
+const sc=new THREE.Scene();sc.add(new THREE.HemisphereLight(0xdfeeff,0x55606a,2.2));const sun=new THREE.DirectionalLight(0xffffff,2.6);sun.position.set(20,40,25);sc.add(sun);
+const L=new GLTFLoader(),load=u=>new Promise(r=>L.load(u,g=>r(g.scene)));
+const jet=await load('jet.glb'),skin=await load('SF_JetSkin.glb');sc.add(jet,skin);
+const base={Body:0x5c646e,Body2:0x424952,Dark:0x24262a,Gear:0xbec0c2,Glass:0x1a343c,White:0xdcdcd6};
+jet.traverse(m=>{if(m.isMesh){const k=m.name.split('__')[1];m.material=new THREE.MeshStandardMaterial({color:base[k],roughness:.6,side:2});m.userData.k=k;if(m.name.startsWith('FlyGear'))m.position.x=0}});
+const tl=new THREE.TextureLoader(),tex=u=>new Promise(r=>tl.load(u,t=>{t.colorSpace=THREE.SRGBColorSpace;t.flipY=false;t.anisotropy=8;r(t)}));
+window.show=async(o)=>{R.setSize(o.w,o.h);const cam=new THREE.PerspectiveCamera(o.fov||30,o.w/o.h,.1,500);cam.position.set(...o.eye);cam.lookAt(...(o.at||[0,1,-1]));
+ const t=o.skin&&await tex(o.skin+'.png'),em=o.emblem&&await tex(o.emblem),st=o.sticker&&await tex(o.sticker),st2=o.sticker&&o.sticker.includes('seven')&&await tex('tex_sticker_seven2.png');
+ jet.traverse(m=>{if(!m.isMesh)return;const g=m.name.startsWith('FlyGear');const k=m.userData.k;m.visible=g?!!o.gear:!(o.skin&&k.startsWith('Body'));m.material.color.set((k=='Dark'&&!g&&o.dark)||(k=='Glass'&&o.glass)||base[k])});
+ skin.traverse(m=>{if(!m.isMesh)return;const n=m.name;if(n=='Skin'){m.visible=!!t;m.material=new THREE.MeshStandardMaterial({map:t,roughness:.6})}
+  else if(n.startsWith('Glow_')){m.visible=(o.glow||{})[n.slice(5)]!==undefined;if(m.visible)m.material=new THREE.MeshBasicMaterial({color:(o.glow)[n.slice(5)],side:2})}
+  else{const x=n=='Emblem'?em:(n=='StickerA'&&st2)||st;m.visible=!!x;if(x)m.material=new THREE.MeshStandardMaterial({map:x,transparent:true,roughness:.7,polygonOffset:true,polygonOffsetFactor:-2})}});
+ sc.background=o.bg?new THREE.Color(o.bg):null;R.render(sc,cam);return R.domElement.toDataURL('image/png')};window.ready=1</script>

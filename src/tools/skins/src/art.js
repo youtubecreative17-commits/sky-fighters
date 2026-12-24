@@ -1,0 +1,2 @@
+const {chromium}=require('playwright'),fs=require('fs');(async()=>{const a=JSON.parse(fs.readFileSync('art.json'));const b=await chromium.launch(),p=await b.newPage();
+for(const k in a)for(const n in a[k]){const w=k=='sticker'?1024:512,h=k=='sticker'?427:512;await p.setViewportSize({width:w,height:h});await p.setContent(`<body style="margin:0;background:transparent"><svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg">${a[k][n]}</svg>`);await p.screenshot({path:`${k}_${n}.png`,omitBackground:true})}await b.close()})()

@@ -72,6 +72,30 @@ task.spawn(function()
 	end
 end)
 
+-- who I am: the face, the name and the kills
+local me = make("Frame", { Name = "Me", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -18, 0, 50), AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, 58) }, main)
+Ui.Glass(me, 14)
+make("UIPadding", { PaddingRight = UDim.new(0, 16) }, me)
+local _, frame = Ui.Avatar(me, player.UserId, 58)
+Ui.Text(me, { Name = "Name", Text = player.DisplayName, TextSize = 15, Position = UDim2.fromOffset(60, 11), Size = UDim2.fromOffset(0, 18), AutomaticSize = Enum.AutomaticSize.X })
+local killText = Ui.Text(me, { Name = "Kills", Text = "Сбито: 0", TextSize = 12, TextColor3 = C.Soft, Position = UDim2.fromOffset(60, 31), Size = UDim2.fromOffset(0, 15), AutomaticSize = Enum.AutomaticSize.X })
+local function showFrame()
+	frame.Visible = player:GetAttribute("WearFrame") ~= nil
+end
+player:GetAttributeChangedSignal("WearFrame"):Connect(showFrame)
+showFrame()
+task.spawn(function()
+	local stats = player:WaitForChild("leaderstats", 60)
+	local kills = stats and stats:WaitForChild("Сбито", 60) :: IntValue?
+	if kills then
+		local function show()
+			killText.Text = "Сбито: " .. Ui.Spaced(kills.Value)
+		end
+		kills.Changed:Connect(show)
+		show()
+	end
+end)
+
 local nextTitle = Ui.Text(root, {
 	Name = "Next", Text = "Откуда взлетать в следующий раз", TextSize = 18, TextXAlignment = Enum.TextXAlignment.Center, AnchorPoint = Vector2.new(0.5, 1),
 	Position = UDim2.new(0.5, 0, 0.5, -44), Size = UDim2.fromOffset(460, 26), Visible = false,

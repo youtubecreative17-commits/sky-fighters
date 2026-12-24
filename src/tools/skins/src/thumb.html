@@ -1,0 +1,21 @@
+<body style="margin:0"><canvas id=c></canvas><script>
+const c=document.getElementById('c'),g=c.getContext('2d'),I={};
+const load=u=>new Promise((r,x)=>{const i=new Image();i.onload=()=>r(I[u]=i);i.onerror=x;i.src=u+'.png'});
+let s=1;const R=()=>(s=(s*16807)%2147483647)/2147483647;
+const T={inferno:['#fff3b0','#ff9a1f','#e02a10'],frost:['#ffffff','#a9e4ff','#5bb6ee'],cosmic:['#ffd9ff','#b065ff','#5a2bd0'],golden:['#fff8d0','#ffd04a','#d08a10'],ion:['#ffffff','#43d8ff','#1a5cff'],prism:null};
+const mirt=(k,x0,X,Y)=>{ // one trail from the nozzle at (X,Y) to the left edge
+ const p=t=>[X+(x0-X)*t,Y+22*t*t+10*t],w=t=>9+30*Math.pow(t,.8);
+ g.save();
+ if(k=='prism'){['#ff3b3b','#ff9a2a','#ffe23a','#4fe06a','#3aa8ff','#a45cff'].forEach((q,i)=>{const G=g.createLinearGradient(X,0,0,0);G.addColorStop(0,q);G.addColorStop(1,q+'99');g.fillStyle=G;g.beginPath();for(let t=0;t<=1.001;t+=.05){const a=p(t);g.lineTo(a[0],a[1]+(i-3)*w(t)/5)}for(let t=1;t>=-.001;t-=.05){const a=p(t);g.lineTo(a[0],a[1]+(i-2)*w(t)/5+.6)}g.fill()})}
+ else{const q=T[k];g.globalCompositeOperation='source-over';for(let n=0;n<230;n++){const t=R(),a=p(t),r=w(t)*(.45+.5*R());const G=g.createRadialGradient(0,0,0,0,0,r);const m=(a,b,v)=>'#'+[1,3,5].map(i=>Math.round(parseInt(a.substr(i,2),16)*(1-v)+parseInt(b.substr(i,2),16)*v).toString(16).padStart(2,'0')).join('');const col=t<.35?m(q[0],q[1],t/.35):m(q[1],q[2],(t-.35)/.65);G.addColorStop(0,col);G.addColorStop(1,col+'00');g.globalAlpha=(.34)*(1-.55*t);g.fillStyle=G;g.setTransform(1,0,0,1,ox+a[0],oy+a[1]+(R()-.5)*w(t)*.7);g.beginPath();g.arc(0,0,r,0,7);g.fill()}
+  g.setTransform(1,0,0,1,ox,oy);const f={frost:'fx_flake',cosmic:'fx_star',golden:'fx_star',ion:'fx_arc'}[k];
+  if(f)for(let n=0;n<(k=='ion'?5:13);n++){const t=.08+.9*R(),a=p(t),z=(k=='ion'?34:12)+R()*12;g.globalAlpha=.95-.3*t;g.drawImage(I[f],a[0]-z/2,a[1]-z/2+(R()-.5)*w(t)*2,z,z)}}
+ g.restore();};
+let ox=0,oy=0;
+const cell=(i,f)=>{ox=(i%2)*512;oy=(i>>1)*256;g.setTransform(1,0,0,1,ox,oy);g.save();g.beginPath();g.rect(1,1,510,254);g.clip();f();g.restore()};
+const jet=(im,k)=>{const d=66;mirt(k,-10,184+d,142);g.drawImage(I[im],d,0);mirt(k,-10,176+d,128)};
+window.make=async()=>{await Promise.all(['t_crimson','t_arctic','t_neon','t_tiger','t_storm','t_shark','t_side','t_set_crimson','t_set_arctic','t_set_neon','t_set_tiger','t_canopy','fx_flake','fx_star','fx_arc'].map(load));const out={};
+ c.width=c.height=1024;['crimson','arctic','neon','tiger','storm','shark'].forEach((k,i)=>cell(i,()=>g.drawImage(I['t_'+k],0,0)));cell(6,()=>g.drawImage(I.t_canopy,0,0));out.sheet1=c.toDataURL();
+ c.width=1024;['inferno','frost','cosmic','golden','ion','prism'].forEach((k,i)=>cell(i,()=>jet('t_side',k)));out.sheet2=c.toDataURL();
+ c.width=1024;c.height=512;[['crimson','inferno'],['arctic','frost'],['neon','cosmic'],['tiger','golden']].forEach((k,i)=>cell(i,()=>jet('t_set_'+k[0],k[1])));out.sheet3=c.toDataURL();return out}
+</script>
