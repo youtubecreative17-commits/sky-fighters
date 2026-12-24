@@ -10,6 +10,7 @@ local TweenService = game:GetService("TweenService")
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CombatConfig"))
 local AimMath = require(ReplicatedStorage.Shared:WaitForChild("AimMath"))
 local Ui = require(ReplicatedStorage.Shared:WaitForChild("GlassUi"))
+local Upgrades = require(ReplicatedStorage.Shared:WaitForChild("UpgradeConfig"))
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local Flares = Remotes:WaitForChild("Flares") :: RemoteEvent
 local FireState = Remotes:WaitForChild("FireState") :: RemoteEvent
@@ -17,6 +18,9 @@ local Notify = Remotes:WaitForChild("CombatNotify") :: RemoteEvent
 local RadarData = Remotes:WaitForChild("RadarData") :: UnreliableRemoteEvent
 
 local player = Players.LocalPlayer
+local function radarRange(): number -- grows with the upgrade from the shop
+	return Config.RadarRange * Upgrades.Factor(player, "Radar")
+end
 local camera = workspace.CurrentCamera
 local jetsFolder = workspace:WaitForChild("Jets")
 local botsFolder = workspace:WaitForChild("Bots")
@@ -505,7 +509,7 @@ local function updatePlayers(seen: { [any]: boolean }, myPos: Vector3, myV: Vect
 		local ePos = if body then body.Position else far.pos
 		local offset = ePos - myPos
 		local dist = offset.Magnitude
-		if dist > Config.RadarRange then
+		if dist > radarRange() then
 			if dist < farDist then
 				farName, farDist, farOffset = other.DisplayName, dist, offset
 			end
@@ -525,8 +529,8 @@ local function updatePlayers(seen: { [any]: boolean }, myPos: Vector3, myV: Vect
 		end
 		local safe = if model and body then safeLeft(model) > 0 else far.safe
 		paint(w, if safe then SAFE else RED)
-		w.blip.Visible = dist <= Config.RadarRange
-		w.blip.Position = UDim2.fromScale(0.5 + offset:Dot(flatRight) / Config.RadarRange * 0.47, 0.5 - offset:Dot(flatLook) / Config.RadarRange * 0.47)
+		w.blip.Visible = dist <= radarRange()
+		w.blip.Position = UDim2.fromScale(0.5 + offset:Dot(flatRight) / radarRange() * 0.47, 0.5 - offset:Dot(flatLook) / radarRange() * 0.47)
 
 		w.box.Visible = false
 		w.lead.Visible = false
@@ -794,8 +798,8 @@ local function updateHud(dt: number)
 		local dist = offset.Magnitude
 
 		-- radar blip
-		local rx = offset:Dot(flatRight) / Config.RadarRange
-		local ry = -offset:Dot(flatLook) / Config.RadarRange
+		local rx = offset:Dot(flatRight) / radarRange()
+		local ry = -offset:Dot(flatLook) / radarRange()
 		local rv = Vector2.new(rx, ry)
 		if rv.Magnitude > 1 then
 			rv = rv.Unit

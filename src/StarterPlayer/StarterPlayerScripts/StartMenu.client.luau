@@ -35,11 +35,17 @@ local function navButton(name: string, icon: string, word: string, y: number): T
 	local b = make("TextButton", { Name = name, Text = "", AutoButtonColor = false, Position = UDim2.fromOffset(22, y), Size = UDim2.fromOffset(176, 46) }, main)
 	Ui.Glass(b, 14)
 	Ui.PressLook(b)
-	Ui.Icon(b, icon, 24, C.White, { Position = UDim2.fromOffset(13, 11) })
+	Ui.Icon(b, icon, 24, C.Gold, { Position = UDim2.fromOffset(13, 11) })
 	Ui.Text(b, { Text = word, TextSize = 15, Position = UDim2.fromOffset(48, 0), Size = UDim2.new(1, -48, 1, 0) })
 	return b
 end
-navButton("Map", "map", "Карта целей", 112).Activated:Connect(function()
+navButton("Shop", "plane", "Магазин", 112).Activated:Connect(function()
+	local open = Ui.Hooks.OpenShop
+	if open then
+		open()
+	end
+end)
+navButton("Map", "map", "Карта целей", 166).Activated:Connect(function()
 	local open = Ui.Hooks.OpenMap
 	if open then
 		open(true)

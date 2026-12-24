@@ -12,6 +12,7 @@ local CombatConfig = require(ReplicatedStorage.Shared:WaitForChild("CombatConfig
 local Airfield = require(ReplicatedStorage.Shared:WaitForChild("AirfieldConfig"))
 local Control = require(ReplicatedStorage.Shared:WaitForChild("ControlConfig"))
 local Ui = require(ReplicatedStorage.Shared:WaitForChild("GlassUi"))
+local Upgrades = require(ReplicatedStorage.Shared:WaitForChild("UpgradeConfig"))
 local airport = workspace:WaitForChild("World"):WaitForChild("Airport")
 local RUNWAY = airport:GetAttribute("RunwayCFrame") :: CFrame
 local RUNWAY_LENGTH = airport:GetAttribute("RunwayLength") :: number
@@ -40,6 +41,7 @@ local flames: { BasePart } = {}
 local gearParts: { BasePart } = {}
 local throttle = Config.StartThrottle
 local crashed = false
+local turnK, engineK = 1, 1 -- upgrades from the shop
 local jetConnections: { RBXScriptConnection } = {}
 
 local touchStick = Vector2.zero
@@ -563,6 +565,10 @@ end
 
 -- rotation rates for a wanted turn: the bank, the angle of attack and the turning of the
 -- nose together with the path are computed at once, so turns are quick and level
+-- the bank that turns turnK times faster at the same speed
+local function steeper(bank: number): number
+	return math.atan(math.tan(bank) * turnK)
+end
 local function steer(cf: CFrame, v: Vector3, alpha: number, beta: number, yawRate: number, climbRate: number, maxBank: number): (number, number, number)
 	local speed = math.max(v.Magnitude, 60)
 	local dir = if v.Magnitude > 1 then v.Unit else cf.LookVector
@@ -570,7 +576,7 @@ local function steer(cf: CFrame, v: Vector3, alpha: number, beta: number, yawRat
 	side = if side.Magnitude > 0.1 then side.Unit else cf.RightVector
 	local up = side:Cross(dir)
 	local g = workspace.Gravity * up.Y
-	local perAlpha = Config.LiftK * speed * speed * Config.CLSlope
+	local perAlpha = Config.LiftK * turnK * speed * speed * Config.CLSlope
 	local maxLift = perAlpha * Config.StallAlpha * 0.8
 	local vertical = math.min(math.max(speed * climbRate + g, 0.2 * workspace.Gravity), maxLift * 0.96)
 	local lateral = math.sqrt(math.max(maxLift ^ 2 - vertical ^ 2, 0))
@@ -866,7 +872,7 @@ local function step(dt: number)
 			-- bullets, not the nose, go to the circle
 			local gun = (cf.LookVector * CombatConfig.BulletSpeed + v).Unit
 			local turn = wrap(math.atan2(aim.X, -aim.Z) - math.atan2(gun.X, -gun.Z))
-			turnRate = math.clamp(turn * Control.AimGain, -Control.MaxTurnRate, Control.MaxTurnRate)
+			turnRate = math.clamp(turn * Control.AimGain, -Control.MaxTurnRate * turnK, Control.MaxTurnRate * turnK)
 			climbRate = math.clamp((mouse.pitch - math.asin(gun.Y)) * Control.AimGain, -Control.MaxDiveRate, Control.MaxClimbRate)
 		end
 	end
@@ -876,17 +882,18 @@ local function step(dt: number)
 		airbrake = Control.Airbrake * 0.7
 	end
 
+	turnK, engineK = Upgrades.Factor(player, "Turn"), Upgrades.Factor(player, "Engine")
 	-- forces (as accelerations, multiplied by mass below)
 	local q = speed * speed
 	local cl = liftCoefficient(alpha)
 	local damage = damageFactor()
-	local thrust = Config.MaxThrustAccel * throttle * (afterburner and Config.AfterburnerMult or 1) * damage * thrustBlend
+	local thrust = Config.MaxThrustAccel * engineK * throttle * (afterburner and Config.AfterburnerMult or 1) * damage * thrustBlend
 	local accel = cf.LookVector * thrust
 	if speed > 1 then
 		local vUnit = v / speed
 		local liftDir = cf.RightVector:Cross(vUnit)
 		if liftDir.Magnitude > 1e-3 then
-			accel += liftDir.Unit * (Config.LiftK * q * cl)
+			accel += liftDir.Unit * (Config.LiftK * turnK * q * cl)
 		end
 		accel -= vUnit * (Config.DragK * q * (Config.CD0 + Config.InducedK * cl * cl))
 		accel += cf.RightVector * (-lv.X * Config.SideDamp)
@@ -931,7 +938,7 @@ local function step(dt: number)
 		local needed = if upY > 0 then workspace.Gravity / math.max(upY, 0.35)
 			elseif stickY > 0.05 then 0 -- pulling through upside down: don't fight the pilot
 			else workspace.Gravity * upY
-		trimAlpha = needed / (Config.LiftK * q * Config.CLSlope)
+		trimAlpha = needed / (Config.LiftK * turnK * q * Config.CLSlope)
 		-- phone assist: with the stick centred, hold altitude (also in banked turns)
 		if Config.BankCommand and math.abs(stickY) < 0.05 and upY > 0.3 then
 			local gamma = math.asin(math.clamp(v.Y / speed, -1, 1))
@@ -940,13 +947,13 @@ local function step(dt: number)
 		end
 		trimAlpha = math.clamp(trimAlpha, -limit, limit)
 	end
-	local pitch = stickY * Config.MaxPitchRate * eff - Config.AlignK * (alpha - trimAlpha)
+	local pitch = stickY * Config.MaxPitchRate * turnK * eff - Config.AlignK * (alpha - trimAlpha)
 
 	local roll
 	-- bank command is off near vertical and while pulling through a loop upside down
 	local aerobatic = math.abs(cf.LookVector.Y) > 0.85 or (stickY > 0.3 and upY < 0)
 	if Config.BankCommand and not aerobatic then
-		local targetBank = stickX * Config.MaxBank
+		local targetBank = stickX * steeper(Config.MaxBank)
 		local err = targetBank - bank
 		roll = -math.clamp(Config.BankK * err, -Config.MaxRollRate, Config.MaxRollRate) * math.max(eff, 0.4)
 	else
@@ -954,13 +961,13 @@ local function step(dt: number)
 	end
 	local yaw = -Config.YawAlignK * beta
 	if turnRate then
-		pitch, roll, yaw = steer(cf, v, alpha, beta, turnRate, climbRate, if auto then Control.AutoBank else Control.MaxBank)
+		pitch, roll, yaw = steer(cf, v, alpha, beta, turnRate, climbRate, if auto then Control.AutoBank else steeper(Control.MaxBank))
 		pitch, roll = pitch * damage, roll * math.max(eff, 0.4)
 	elseif Config.BankCommand and not aerobatic and math.abs(stickY) < 0.05 and upY > 0.3 and speed > 30 then
 		-- keys or touch stick: the bank is given, the jet turns level (or climbs after take-off)
 		local gamma = math.asin(math.clamp(v.Y / speed, -1, 1))
-		local rate = workspace.Gravity * math.tan(stickX * Config.MaxBank) / speed
-		pitch, roll, yaw = steer(cf, v, alpha, beta, rate, math.clamp(((if climbAssist then 0.16 else 0) - gamma) * 1.5, -0.4, 0.4), Config.MaxBank)
+		local rate = workspace.Gravity * math.tan(stickX * Config.MaxBank) * turnK / speed
+		pitch, roll, yaw = steer(cf, v, alpha, beta, rate, math.clamp(((if climbAssist then 0.16 else 0) - gamma) * 1.5, -0.4, 0.4), steeper(Config.MaxBank))
 		pitch, roll = pitch * damage, roll * math.max(eff, 0.4)
 	elseif upY > 0.35 then -- pulling in a turn: the nose turns together with the path
 		pitch += math.min(workspace.Gravity / upY - workspace.Gravity * upY, 400) / math.max(speed, 60)

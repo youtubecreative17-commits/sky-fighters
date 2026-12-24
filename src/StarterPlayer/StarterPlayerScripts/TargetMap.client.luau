@@ -12,9 +12,13 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Map = require(Shared:WaitForChild("MapConfig"))
 local Combat = require(Shared:WaitForChild("CombatConfig"))
 local Ui = require(Shared:WaitForChild("GlassUi"))
+local Upgrades = require(Shared:WaitForChild("UpgradeConfig"))
 local RadarData = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("RadarData") :: UnreliableRemoteEvent
 
 local player = Players.LocalPlayer
+local function radarRange(): number -- grows with the upgrade from the shop
+	return Combat.RadarRange * Upgrades.Factor(player, "Radar")
+end
 local playerGui = player:WaitForChild("PlayerGui")
 local jets = workspace:WaitForChild("Jets")
 
@@ -182,7 +186,7 @@ local function nearPlayers(me: Vector3): { Far }
 	found[player.UserId] = nil
 	local list = {}
 	for _, far in found do
-		if (far.pos - me).Magnitude <= Combat.RadarRange then
+		if (far.pos - me).Magnitude <= radarRange() then
 			table.insert(list, far)
 		end
 	end
@@ -191,12 +195,16 @@ end
 
 -- ===== the round map in flight =====
 local radar = playerGui:WaitForChild("CombatHUD"):WaitForChild("Radar") :: Frame
-local REACH = 0.47 / Combat.RadarRange -- the scale CombatClient uses for the players
+local REACH = 0.47 / radarRange() -- the scale CombatClient uses for the players
 local photo = make("ImageLabel", {
 	Name = "Photo", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Map.Sea, Image = image(Map.Round.Image), ZIndex = 0,
 	ImageRectSize = Vector2.one * (1 / REACH / Map.Round.StudsPerPixel),
 }, radar)
 round(photo)
+player:GetAttributeChangedSignal("UpRadar"):Connect(function() -- bought in the shop: the map shows more
+	REACH = 0.47 / radarRange()
+	photo.ImageRectSize = Vector2.one * (1 / REACH / Map.Round.StudsPerPixel)
+end)
 local dots: { [Base]: Frame } = {}
 for _, base in bases do
 	local dot = make("Frame", { Name = base.id, AnchorPoint = CENTER, BackgroundColor3 = GOLD, BorderSizePixel = 0, Visible = false, Size = UDim2.fromOffset(6, 6) }, radar)
