@@ -13,6 +13,10 @@ Coins.Slots = { "Skin", "Trail", "Emblem", "Sticker", "Frame", "Victory", "Canop
 local KEY = "coins_"
 local BOUGHT_KEY = "bought_"
 local AUTOSAVE = 120
+-- Only for Play in Roblox Studio: free coins to try the planes and skins. Nothing is loaded or
+-- saved then, so the real coins stay as they are. The published game never gets them. 0 = off.
+local STUDIO_COINS = 1000000
+local TRYING = RunService:IsStudio() and STUDIO_COINS > 0
 
 -- up: level of every upgrade, own: bought things, wear: slot -> the thing on the jet
 type Bought = { spent: number, up: { [string]: number }, own: { [string]: boolean }, wear: { [string]: string } }
@@ -23,7 +27,7 @@ type Wallet = {
 local wallets: { [Player]: Wallet } = {}
 
 local store: DataStore? = nil
-do
+if not TRYING then
 	local ok, result = pcall(function()
 		return DataStoreService:GetDataStore("SkyFightersCoins_v1")
 	end)
@@ -321,7 +325,8 @@ local function setup(player: Player)
 	local v = Instance.new("IntValue")
 	v.Name = "Монеты"
 	v.Parent = stats
-	wallets[player] = { value = v, earned = 0, unsaved = 0, loaded = false, saving = false, bought = nil, buying = false, offline = false, changed = false }
+	wallets[player] = { value = v, earned = 0, unsaved = if TRYING then STUDIO_COINS else 0, loaded = false, saving = false, bought = nil, buying = false, offline = false, changed = false }
+	show(player, wallets[player])
 	task.spawn(loadBought, player, 4)
 	save(player, 4) -- loads: adds zero and returns the stored number
 end
