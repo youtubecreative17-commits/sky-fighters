@@ -20,4 +20,4 @@ The same way as the F-16 and the F/A-18 (`../f16`, `../fa18`, their tools are us
 For the game:
 - The middle of the jet in Roblox is 0.93 studs above the zero of the glb, so a place there = place here - (0, 0.93, 0). Attributes of the template: `Rail1..6`, `Pylon1..2`.
 - The hinges of `FlapOut*` and `Aileron*` must be turned by 7 degrees around z, then JetParts turns them around their own x.
-- `src/ReplicatedStorage/Shared/PlaneConfig.luau` holds CARD_A10 until cards.png is uploaded.
+- `src/ReplicatedStorage/Shared/PlaneConfig.luau` holds the id of the uploaded cards.png. In the game since place version 251.

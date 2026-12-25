@@ -69,7 +69,7 @@ PlaneConfig.Planes = {
 			Emblem = Vector3.new(-4, 0.8, 5.8), Trail = Vector3.new(-2.6, 0.7, 9.6),
 		},
 		Skins = {}, -- none yet: the hangar says so
-		CardImage = "CARD_A10",
+		CardImage = "rbxassetid://122863928743474",
 		Cards = { plane_a10 = 0, canopy_gold = 1 },
 		EmblemText = "На двигателях с двух сторон",
 	},
