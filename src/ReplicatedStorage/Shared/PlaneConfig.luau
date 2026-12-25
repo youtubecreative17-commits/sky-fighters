@@ -73,6 +73,18 @@ PlaneConfig.Planes = {
 		Cards = { plane_a10 = 0, canopy_gold = 1 },
 		EmblemText = "На двигателях с двух сторон",
 	},
+	F14 = {
+		Id = "F14", Item = "plane_f14", Title = "F-14", Text = "Перехватчик, складывает крылья на скорости", Template = "JetTemplate_F14", Model = "F14",
+		Nozzles = { Vector3.new(-2.39, -1, 13.2), Vector3.new(2.39, -1, 13.2) },
+		Pins = {
+			Sticker = Vector3.new(-1.1, -0.4, -11.6), Skin = Vector3.new(-9, 0, 2.5), Canopy = Vector3.new(0, 2.1, -9.5),
+			Emblem = Vector3.new(-2.7, 1.9, 10.2), Trail = Vector3.new(-2.39, -1, 13),
+		},
+		Skins = {}, -- none yet: the hangar says so
+		CardImage = "CARDS_F14",
+		Cards = { plane_f14 = 0, canopy_gold = 1 },
+		EmblemText = "На килях с двух сторон",
+	},
 	SU57 = {
 		Id = "SU57", Item = "plane_su57", Title = "Су-57", Text = "Ракеты спрятаны внутри", Template = "JetTemplate_SU57", Model = "SU57",
 		Nozzles = { Vector3.new(-2.62, 0.24, 13.6), Vector3.new(2.62, 0.24, 13.6) },

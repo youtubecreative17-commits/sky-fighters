@@ -1,8 +1,9 @@
 --!strict
 -- Moving parts of the planes (attribute "Plane" on the jet): the control surfaces follow the turning
 -- of the jet, the landing gear folds, the nozzles get narrower, fans and the gun turn, a fired rocket or
--- a dropped bomb is gone, the doors of the weapon bays open for a launch. A piece moves around the axes of its Motor6D "Hinge": X = up and down,
--- Z = along the jet (doors of the bays).
+-- a dropped bomb is gone, swing wings turn back at speed, the doors of the weapon bays open for a launch.
+-- A piece moves around the axes of its Motor6D "Hinge": X = up and down, Z = along the jet (doors of the
+-- bays). The flap of a swing wing hangs on the wing, so it goes along.
 -- Every client moves the parts for itself, nothing is sent.
 local ContentProvider = game:GetService("ContentProvider")
 local Players = game:GetService("Players")
@@ -15,12 +16,14 @@ local mine = "Jet_" .. player.UserId
 
 local SEEN = 900 -- studs; the surfaces of a jet farther than this do not move
 local GEAR_TIME = 1.3 -- seconds
+local SWEEP_TIME = 3 -- seconds for the whole way of the swing wings
 local rad = math.rad
 -- What is special about a plane. Pieces that it does not have are left out by themselves.
 type Kind = {
 	Legs: { [string]: number }, -- the folded legs: minus = the leg goes back, plus = forward
 	Elevators: boolean?, -- Stab* are only the back edge of the tail: they do not help to roll
 	Smoke: boolean?, -- no afterburner: at full power light smoke instead of the flame
+	Sweep: number?, -- WingL/WingR turn back by this much at full speed; the tail alone rolls such a jet
 	Fins: number?, -- the whole fins turn, by this much of what a rudder does
 	Bays: { [string]: { string } }?, -- rocket or bomb inside the jet -> the doors that open for it
 }
@@ -29,6 +32,7 @@ local KINDS: { [string]: Kind } = {
 	F18 = { Legs = { GearNose = -rad(96), GearMainL = -rad(88), GearMainR = -rad(88) } },
 	-- its main wheels have no attribute Wheels: half of them stays outside in flight, as on the real jet
 	A10 = { Legs = { GearNose = rad(96), GearMainL = rad(98), GearMainR = rad(98) }, Elevators = true, Smoke = true },
+	F14 = { Legs = { GearNose = -rad(96), GearMainL = rad(92), GearMainR = rad(92) }, Sweep = rad(48) },
 	-- 11 rockets, but only 4 have a place in the bays: the free place is filled again behind closed doors
 	SU57 = {
 		Legs = { GearNose = -rad(96), GearMainL = rad(92), GearMainR = rad(92) },
@@ -42,6 +46,7 @@ local KINDS: { [string]: Kind } = {
 -- how far each door of a bay opens, around the axis along the jet
 local DOORS: { [string]: number } = { Bay1L = -rad(92), Bay1R = rad(92), Bay2L = -rad(92), Bay2R = rad(92), BaySideL = -rad(105), BaySideR = rad(105) }
 local DOOR_OPEN, DOOR_HOLD, DOOR_CLOSE = 0.16, 0.8, 0.55 -- seconds
+local SPREAD, SWEPT = 260, 520 -- studs/s: slower = the wings are spread, faster = fully back
 local SPIN = 350 -- studs; fans and guns farther than this do not turn
 
 type State = {
@@ -51,7 +56,7 @@ type State = {
 	nozzles: { [BasePart]: Vector3 }, narrow: number, -- the whole size of each nozzle
 	spinning: { [string]: number }, gun: number, smoke: { ParticleEmitter }, -- spinning: the angle of Fan* and Gun; gun: how fast it turns, 0..1
 	doors: { [string]: number }, wide: { [string]: number }, inside: BasePart?, -- doors: seconds each stays open; wide: 0..1; inside: the piece "Bays"
-	pitch: number, roll: number, yaw: number, gear: number, shown: boolean?,
+	pitch: number, roll: number, yaw: number, gear: number, shown: boolean?, sweep: number?, -- sweep: 0 = spread, 1 = back
 }
 local states: { [Model]: State } = {}
 
@@ -241,14 +246,27 @@ local function move(s: State, dt: number)
 	s.yaw += (math.clamp(spin.Y, -1, 1) - s.yaw) * smooth
 	local pitch, roll = -s.pitch * 0.32, s.roll * 0.16
 	local droop = s.gear * 0.3
-	local mix = if s.kind.Elevators then 0 else roll * 0.6
+	local swing = s.kind.Sweep
+	if swing then
+		-- on the carrier the wings stay back: spread they would reach into the parked jets
+		local speed = s.root.AssemblyLinearVelocity.Magnitude
+		local back = if down and s.jet:GetAttribute("OnCarrier") then 1 else math.clamp((speed - SPREAD) / (SWEPT - SPREAD), 0, 1)
+		local was = s.sweep or back
+		local sweep = was + math.clamp(back - was, -dt / SWEEP_TIME, dt / SWEEP_TIME)
+		s.sweep = sweep
+		turn(s, "WingL", swing * sweep, Vector3.yAxis)
+		turn(s, "WingR", -swing * sweep, Vector3.yAxis)
+		droop *= 1 - math.min(1, sweep * 4) -- the flaps come out only when the wings are spread
+	end
+	local mix = if s.kind.Elevators then 0 elseif swing then roll else roll * 0.6
 	turn(s, "StabL", pitch - mix)
 	turn(s, "StabR", pitch + mix)
 	for _, name in { "FlapInL", "FlapInR", "FlapOutL", "FlapOutR" } do -- only down, with the wheels
 		turn(s, name, droop)
 	end
-	turn(s, "FlaperonL", droop - roll)
-	turn(s, "FlaperonR", droop + roll)
+	local lean = if swing then 0 else roll
+	turn(s, "FlaperonL", droop - lean)
+	turn(s, "FlaperonR", droop + lean)
 	local low = if s.hinges.FlapInL then 0 else droop * 0.5 -- with flaps of their own the ailerons stay level
 	turn(s, "AileronL", low - roll)
 	turn(s, "AileronR", low + roll)

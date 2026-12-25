@@ -39,6 +39,7 @@ local PLANES: { Plane } = {
 	real("F18"),
 	real("F16"),
 	real("A10"),
+	real("F14"),
 	real("SU57"),
 	{ Model = "Shape_F22", Title = "Скоро", Text = "Новый самолёт", Soon = true },
 	{ Model = "Shape_SU27", Title = "Скоро", Text = "Новый самолёт", Soon = true },

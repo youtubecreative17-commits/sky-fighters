@@ -72,6 +72,7 @@ ShopCatalog.Tabs = {
 		Id = "Plane", Title = "Самолёты", Items = {
 			{ Id = "plane_f16", Slot = "Plane", Title = "F-16", Text = "Лёгкий истребитель с одним мотором", Price = 40000, Image = "" },
 			{ Id = "plane_a10", Slot = "Plane", Title = "A-10", Text = "Штурмовик с большой пушкой", Price = 40000, Image = "" }, -- the price is not chosen yet
+			{ Id = "plane_f14", Slot = "Plane", Title = "F-14", Text = "Перехватчик, складывает крылья на скорости", Price = 40000, Image = "" }, -- the price is not chosen yet
 			{ Id = "plane_su57", Slot = "Plane", Title = "Су-57", Text = "Ракеты спрятаны внутри", Price = 40000, Image = "" }, -- the same
 		},
 	},
