@@ -1,5 +1,5 @@
 """python3 render.py <out dir> <picture.png> '<json>'
-json: skin, cam [x,y,z] and look [x,y,z] in studs (nose = +y), lens, gear 0/1, roll/pitch/bank of the jet, stick (moves the control surfaces), rockets, flame, scene ground|sky|studio, clear 1 = no background, size, samples"""
+json: skin, cam [x,y,z] and look [x,y,z] in studs (nose = +y), lens, gear 0/1, roll/pitch/bank of the jet, stick (moves the control surfaces), rockets, flame, scene ground|sky|studio, clear 1 = no background, gold 1 = golden canopy, size, samples"""
 import bpy, sys, os, math, json
 from mathutils import Vector, Matrix
 sys.path.insert(0, __file__.rsplit('/', 1)[0] or '.')
@@ -37,7 +37,7 @@ else:
     tex(bpy.data.materials['Detail'], f'{OUT}/detail.png', .42, .15)
 g = bpy.data.materials['Glass']; g.use_nodes = True; t = g.node_tree; t.nodes.clear()
 mo = t.nodes.new('ShaderNodeOutputMaterial'); mx = t.nodes.new('ShaderNodeMixShader'); tr = t.nodes.new('ShaderNodeBsdfTransparent'); gl = t.nodes.new('ShaderNodeBsdfGlossy'); fr = t.nodes.new('ShaderNodeMapRange'); lw = t.nodes.new('ShaderNodeLayerWeight'); lw.inputs[0].default_value = .22
-tr.inputs[0].default_value = (.80, .78, .72, 1); gl.inputs['Roughness'].default_value = .03; fr.inputs[3].default_value = .05; fr.inputs[4].default_value = .75; t.links.new(lw.outputs['Facing'], fr.inputs[0])
+gold = G('gold', 0); tr.inputs[0].default_value = (.80, .42, .06, 1) if gold else (.80, .78, .72, 1); gl.inputs[0].default_value = (1, .62, .12, 1) if gold else (1, 1, 1, 1); gl.inputs['Roughness'].default_value = .03; fr.inputs[3].default_value = .45 if gold else .05; fr.inputs[4].default_value = .75; t.links.new(lw.outputs['Facing'], fr.inputs[0])
 t.links.new(fr.outputs[0], mx.inputs[0]); t.links.new(tr.outputs[0], mx.inputs[1]); t.links.new(gl.outputs[0], mx.inputs[2]); t.links.new(mx.outputs[0], mo.inputs[0])
 
 jet = bpy.data.objects.new('Jet', None); sc.collection.objects.link(jet)
