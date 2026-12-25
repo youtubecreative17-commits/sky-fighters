@@ -5,6 +5,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -12,6 +13,9 @@ local Ui = require(Shared:WaitForChild("GlassUi"))
 local Upgrades = require(Shared:WaitForChild("UpgradeConfig"))
 local Catalog = require(Shared:WaitForChild("ShopCatalog"))
 local Room = require(Shared:WaitForChild("HangarRoom"))
+local Planes = require(Shared:WaitForChild("PlaneConfig"))
+local Facts = require(Shared:WaitForChild("PlaneFacts"))
+local SwapJet = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("SwapJet") :: RemoteEvent
 local ShopBuy = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("ShopBuy") :: RemoteFunction
 local make = Ui.Make
 local player = Players.LocalPlayer
@@ -26,10 +30,14 @@ local ORANGE, INK, BLACK, WHITE, SAND = rgb(255, 157, 46), rgb(27, 18, 6), rgb(1
 local GREEN, RED, PRICE = rgb(165, 232, 143), rgb(255, 120, 104), rgb(255, 217, 138)
 
 -- the jets of the shop. Soon = only its shape stands in the hangar, it cannot be bought yet
-type Plane = { Model: string, Title: string, Text: string, Soon: boolean }
+type Plane = { Model: string, Title: string, Text: string, Soon: boolean, Kind: Planes.Plane? }
+local function real(id: string): Plane
+	local kind = Planes.Planes[id]
+	return { Model = kind.Model, Title = kind.Title, Text = kind.Text, Soon = false, Kind = kind }
+end
 local PLANES: { Plane } = {
-	{ Model = "F18", Title = "F/A-18", Text = "Твой истребитель", Soon = false },
-	{ Model = "Shape_F16", Title = "Скоро", Text = "Новый самолёт", Soon = true },
+	real("F18"),
+	real("F16"),
 	{ Model = "Shape_F22", Title = "Скоро", Text = "Новый самолёт", Soon = true },
 	{ Model = "Shape_A10", Title = "Скоро", Text = "Новый самолёт", Soon = true },
 	{ Model = "Shape_SU27", Title = "Скоро", Text = "Новый самолёт", Soon = true },
@@ -115,11 +123,29 @@ end
 -- ===== first view =====
 local planeName = text(shopView, { Name = "Plane", TextSize = 58, Position = UDim2.fromOffset(22, 108), Size = UDim2.fromOffset(260, 62) })
 local planeText = text(shopView, { Name = "About", TextSize = 17, TextColor3 = SAND, Position = UDim2.fromOffset(24, 170), Size = UDim2.fromOffset(240, 22) })
-local facts = make("Frame", { Name = "Facts", BackgroundTransparency = 1, Position = UDim2.fromOffset(24, 204), Size = UDim2.fromOffset(200, 100) }, shopView)
-local factValues: { TextLabel } = {}
-for i, word in { "Ракеты", "Бомбы", "Прочность", "Улучшения" } do
-	text(facts, { Text = word, TextSize = 16, TextColor3 = SAND, Position = UDim2.fromOffset(0, (i - 1) * 23), Size = UDim2.fromOffset(100, 22) })
-	factValues[i] = text(facts, { Text = "", TextSize = 17, Position = UDim2.fromOffset(104, (i - 1) * 23), Size = UDim2.fromOffset(96, 22) })
+local facts = make("Frame", { Name = "Facts", BackgroundTransparency = 1, Position = UDim2.fromOffset(24, 200), Size = UDim2.fromOffset(250, 144) }, shopView)
+-- one characteristic: the word, a bar and the exact number; the bars run to the new plane
+local factRows: { { word: TextLabel, bar: Frame, value: TextLabel } } = {}
+local function showFacts(list: { Facts.Fact })
+	for i, fact in list do
+		local row = factRows[i]
+		if not row then
+			local y = (i - 1) * 24
+			local back = make("Frame", { Name = "Back", BackgroundColor3 = WHITE, BackgroundTransparency = 0.78, BorderSizePixel = 0, Position = UDim2.fromOffset(94, y + 8), Size = UDim2.fromOffset(68, 7) }, facts)
+			Ui.Round(back)
+			row = {
+				word = text(facts, { TextSize = 16, TextColor3 = SAND, Position = UDim2.fromOffset(0, y), Size = UDim2.fromOffset(92, 22) }),
+				bar = make("Frame", { Name = "Bar", BackgroundColor3 = ORANGE, BorderSizePixel = 0, Size = UDim2.fromScale(0, 1) }, back),
+				value = text(facts, { TextSize = 17, Position = UDim2.fromOffset(170, y), Size = UDim2.fromOffset(78, 22) }),
+			}
+			Ui.Round(row.bar)
+			factRows[i] = row
+		end
+		row.word.Text = fact.Word
+		row.value.Text = if fact.Value == 0 and fact.Suffix == "" then "Нет" else Ui.Spaced(fact.Value) .. fact.Suffix
+		row.bar.Visible = fact.Value > 0
+		TweenService:Create(row.bar, TweenInfo.new(0.3, Enum.EasingStyle.Quad), { Size = UDim2.fromScale(math.clamp(fact.Value / fact.Full, 0, 1), 1) }):Play()
+	end
 end
 local go = bigButton(shopView, "Go", 212, 52, 23)
 local offers = make("Frame", { Name = "Offers", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -246, 1, -20), Size = UDim2.fromOffset(168, 40) }, shopView)
@@ -127,13 +153,45 @@ Ui.Round(offers, 5)
 Ui.Line(offers, SAND, 1.5, 0.45)
 text(offers, { Text = "Предложения: скоро", TextSize = 16, TextColor3 = SAND, TextXAlignment = Enum.TextXAlignment.Center, Size = UDim2.fromScale(1, 1) })
 
+local buying = false
+local planeNote, planeNoteColor = nil :: string?, SAND
+local purseOf: () -> number
+-- what the big button does with a plane: "soon" | "buy" | "take" | "edit"
+local function step(plane: Plane): (string, number)
+	local kind = plane.Kind
+	if not kind then
+		return "soon", 0
+	elseif kind.Item and not Catalog.Owns(player, kind.Item) then
+		return "buy", Catalog.Items[kind.Item].Price
+	end
+	return if Planes.Of(player) == kind then "edit" else "take", 0
+end
+local function showPlane()
+	local plane = PLANES[selected]
+	local what, price = step(plane)
+	planeName.Text = plane.Title
+	planeText.Text, planeText.TextColor3 = planeNote or plane.Text, if planeNote then planeNoteColor else SAND
+	facts.Visible = not plane.Soon
+	if jets[selected] and not plane.Soon then
+		showFacts(Facts.Of(jets[selected], player))
+	end
+	if buying then
+		paintButton(go, "Подожди...", false)
+	elseif what == "buy" then
+		local rich = purseOf() >= price
+		paintButton(go, `Купить за {Ui.Spaced(price)}`, rich)
+		if not rich and not planeNote then
+			planeText.Text = `Не хватает {Ui.Spaced(price - purseOf())} монет`
+		end
+	else
+		paintButton(go, if what == "soon" then "Скоро" elseif what == "take" then "Выбрать" else "Редактировать", what ~= "soon")
+	end
+end
 local function choose(i: number)
 	selected = (i - 1) % #PLANES + 1
+	planeNote = nil
 	setPlaces(false)
-	local plane = PLANES[selected]
-	planeName.Text, planeText.Text = plane.Title, plane.Text
-	facts.Visible = not plane.Soon
-	paintButton(go, if plane.Soon then "Скоро" else "Редактировать", not plane.Soon)
+	showPlane()
 end
 for _, side in { -1, 1 } do
 	local arrow = make("TextButton", {
@@ -190,6 +248,13 @@ local turn = 0 -- the finger turned the jet by this
 local function owns(id: string): boolean
 	return Catalog.Owns(player, id)
 end
+local function kindNow(): Planes.Plane
+	return PLANES[selected].Kind or Planes.Planes[Planes.First]
+end
+-- some skins are made for one plane only
+local function fits(thing: Catalog.Item): boolean
+	return thing.Only == nil or thing.Only == kindNow().Id
+end
 local function worn(thing: Catalog.Item): boolean
 	for _, id in thing.Parts or { thing.Id } do
 		local other = Catalog.Items[id]
@@ -222,7 +287,7 @@ local function openGroup(id: string)
 	end
 	current, item, upgrade, message, turn = id, nil, nil, nil, 0
 	for _, thing in groups[id].Items do
-		if worn(thing) then
+		if worn(thing) and fits(thing) then
 			item = thing
 		end
 	end
@@ -296,6 +361,13 @@ local function mark(b: TextButton, on: boolean)
 	b.BackgroundTransparency = if on then 0.76 else 0.89
 end
 local function show(image: ImageLabel, thing: Catalog.Item)
+	local kind = kindNow()
+	local cell = kind.Cards and kind.Cards[thing.Id]
+	if cell and kind.CardImage then
+		image.Image = kind.CardImage
+		image.ImageRectSize, image.ImageRectOffset = Vector2.new(256, 128), Vector2.new(cell % 2 * 256, cell // 2 * 128)
+		return
+	end
 	image.Image = thing.Image
 	image.ImageRectSize = if thing.Cell then Vector2.new(512, 256) else Vector2.zero
 	image.ImageRectOffset = if thing.Cell then Vector2.new(thing.Cell % 2 * 512, thing.Cell // 2 * 256) else Vector2.zero
@@ -357,6 +429,7 @@ local function coins(): number
 	local value = stats and stats:FindFirstChild("Монеты") :: IntValue?
 	return if value then value.Value else 0
 end
+purseOf = coins
 local function say(words: string)
 	note.Text, note.TextColor3 = message or words, if message then messageColor else SAND
 end
@@ -367,11 +440,9 @@ end
 function refresh()
 	local have = coins()
 	purseText.Text = Ui.Spaced(have)
-	local levels = 0
-	for _, u in Upgrades.List do
-		levels += Upgrades.Level(player, u.Id)
+	if not editing then
+		showPlane()
 	end
-	factValues[4].Text = `{levels} из {LEVELS * #Upgrades.List}`
 	for id, s in stripOf do
 		s.Visible = id == current
 	end
@@ -381,7 +452,7 @@ function refresh()
 	end
 	for _, pin in pins do
 		local on, wears = pin.Slot == current, Catalog.Wears(player, pin.Slot)
-		pin.value.Text = if wears then wears.Short or wears.Title else "Обычный вид";
+		pin.value.Text = if wears and fits(wears) then wears.Short or wears.Title else "Обычный вид";
 		(pin.button:FindFirstChild("Word") :: TextLabel).TextColor3 = if on then INK else WHITE
 		pin.button.BackgroundColor3, pin.button.BackgroundTransparency = if on then ORANGE else BLACK, if on then 0 else 0.2
 		pin.line.BackgroundColor3, pin.dot.BackgroundColor3 = if on then ORANGE else WHITE, if on then ORANGE else WHITE
@@ -390,6 +461,7 @@ function refresh()
 	end
 	for _, thing in groups[current].Items do
 		local card = cards[thing.Id]
+		card.button.Visible = fits(thing)
 		local missing, price = Catalog.Deal(thing, owns)
 		local mine, on = #missing == 0, worn(thing)
 		card.coin.Visible = not mine
@@ -419,14 +491,15 @@ function refresh()
 		say(if not price then `{upgrade.Unit}: {amount(level)}` elseif have < price then `Не хватает {Ui.Spaced(price - have)} монет` else `{upgrade.Unit}: {amount(level)}, станет {amount(level + 1)}`)
 	elseif item then
 		local missing, price = Catalog.Deal(item, owns)
+		local about = if item.Slot == "Emblem" then kindNow().EmblemText or item.Text else item.Text
 		title.Text = item.Title
 		if #missing == 0 then
 			local on = worn(item)
 			press(if on then "Снять" else "Надеть", true, on)
-			say(item.Text)
+			say(about)
 		else
 			press(`Купить за {Ui.Spaced(price)}`, have >= price)
-			say(if have < price then `Не хватает {Ui.Spaced(price - have)} монет` else item.Text)
+			say(if have < price then `Не хватает {Ui.Spaced(price - have)} монет` else about)
 		end
 	else
 		title.Text = ""
@@ -505,7 +578,7 @@ end)
 -- ===== the camera =====
 -- turn (degrees, 0 = from the entrance), up, distance, along = the middle of the view, studs to the nose
 type View = { turn: number, up: number, far: number, along: number, high: number, fov: number }
-local SHOP: View = { turn = -8, up = 5, far = 69, along = 0, high = 7, fov = 32 }
+local SHOP: View = { turn = -8, up = 6, far = 54, along = 4, high = 5, fov = 32 }
 local VIEWS: { [string]: View } = {
 	Skin = { turn = 6, up = 10, far = 64, along = 0, high = 2.2, fov = 27 },
 	Sticker = { turn = -2, up = 8, far = 55, along = 3, high = 2.2, fov = 27 },
@@ -540,7 +613,7 @@ local function movePins()
 	local wide, high = root.AbsoluteSize.X / scale.Scale, root.AbsoluteSize.Y / scale.Scale
 	local put = {}
 	for _, pin in pins do
-		table.insert(put, { pin = pin, p = onRoot(jet * pin.At), q = Vector2.zero })
+		table.insert(put, { pin = pin, p = onRoot(jet * (if kindNow().Pins then (kindNow().Pins :: { [string]: Vector3 })[pin.Slot] else pin.At)), q = Vector2.zero })
 	end
 	table.sort(put, function(a, b)
 		return a.p.X < b.p.X
@@ -646,8 +719,21 @@ local function edit(on: boolean)
 	turn, item, upgrade, message = 0, nil, nil, nil
 	shopView.Visible, editView.Visible = not on, on
 	leftShade.Visible = not on
+	if on then
+		if own ~= jets[selected] then
+			own = jets[selected]
+		end
+		for _, g in groups do -- pictures of this plane
+			for _, thing in g.Items do
+				local image = cards[thing.Id].button:FindFirstChild("Image")
+				if image and image:IsA("ImageLabel") and thing.Slot == "Skin" then
+					show(image, thing)
+				end
+			end
+		end
+	end
 	for i, jet in jets do -- alone while it is edited
-		(jet :: Instance).Parent = if on and i ~= 1 then nil else workspace:FindFirstChild("HangarRoom")
+		(jet :: Instance).Parent = if on and i ~= selected then nil else workspace:FindFirstChild("HangarRoom")
 	end
 	if on then
 		openGroup("Skin")
@@ -656,9 +742,33 @@ local function edit(on: boolean)
 	end
 end
 go.Activated:Connect(function()
-	if not PLANES[selected].Soon then
+	local plane = PLANES[selected]
+	local what, price = step(plane)
+	if buying or busy or what == "soon" or (what == "buy" and coins() < price) then
+		return
+	elseif what == "edit" then
 		edit(true)
+		return
 	end
+	local kind = plane.Kind :: Planes.Plane
+	local id, ask = kind.Item, if what == "buy" then "buy" else "wear"
+	if not id then -- the first plane is flown when no other is chosen
+		id, ask = Planes.Of(player).Item, "off"
+	end
+	buying, busy, planeNote = true, true, nil
+	showPlane()
+	local ok, answer = pcall(function()
+		return ShopBuy:InvokeServer(id, ask)
+	end)
+	buying, busy = false, false
+	if PLANES[selected] == plane then
+		if ok and answer == "ok" then
+			planeNote, planeNoteColor = if what == "buy" then "Куплен! Теперь ты летаешь на нём" else "Теперь ты летаешь на нём", GREEN
+		else
+			planeNote, planeNoteColor = ANSWER[if ok then answer else "fail"] or ANSWER.fail, RED
+		end
+	end
+	refresh()
 end)
 
 local opened = false
@@ -685,6 +795,10 @@ local function close()
 		end
 	end
 	table.clear(hidden)
+	-- another plane was chosen: the server puts it in place of the standing jet
+	if shown and shown.Parent and Planes.Kind(shown) ~= Planes.Of(player) then
+		SwapJet:FireServer()
+	end
 end
 
 local function open()
@@ -708,13 +822,15 @@ local function open()
 			jets[i] = Room.Jet(plane.Model)
 		end
 		own = jets[1]
-		for i, name in { "Rockets", "Bombs", "Health" } do
-			factValues[i].Text = tostring(jets[1]:GetAttribute(name) or 0)
-		end
 	end
 	selected = 1
+	for i, plane in PLANES do -- the plane that is flown now stands in front
+		if plane.Kind == Planes.Of(player) then
+			selected = i
+		end
+	end
 	setPlaces(true)
-	choose(1)
+	choose(selected)
 	edit(false)
 	gui.Enabled = true
 	moveCamera(0, true)

@@ -60,29 +60,42 @@ local function build(): Folder
 			part(x, HIGH - 4.2, z, 14, 0.5, 1.8, rgb(255, 240, 210), Enum.Material.Neon)
 		end
 	end
-	-- boxes and barrels along the wall
-	local paints = { rgb(140, 92, 32), rgb(78, 92, 74), rgb(62, 92, 120), rgb(122, 34, 30) }
-	for i = 0, 9 do
-		local h = 4 + i % 3
-		part(-90 + i * 19 + i % 2 * 4, h / 2, BACK + 8, 8, h, 6, paints[i % 4 + 1], plain)
+	-- crates and barrels along the wall: quiet colours, the plane is what should be seen
+	local wood, metal = Enum.Material.WoodPlanks, Enum.Material.Metal
+	local kinds = { { rgb(104, 90, 70), wood }, { rgb(70, 77, 66), metal }, { rgb(80, 86, 92), metal }, { rgb(88, 78, 64), wood } }
+	local function crate(x: number, y: number, sx: number, sy: number, sz: number, kind: number)
+		local color, material = kinds[kind][1] :: Color3, kinds[kind][2] :: Enum.Material
+		part(x, y + sy / 2, BACK + 8, sx, sy, sz, color, material)
+		local rim = color:Lerp(rgb(30, 32, 35), 0.45)
+		for _, up in { 0.25, sy - 0.25 } do
+			part(x, y + up, BACK + 8, sx + 0.3, 0.5, sz + 0.3, rim, material)
+		end
+		for _, side in { -1, 1 } do
+			part(x + side * (sx / 2 - 0.2), y + sy / 2, BACK + 8 + sz / 2, 0.5, sy, 0.3, rim, material)
+		end
 	end
-	part(-86, 7, BACK + 8, 6, 4, 5, paints[3], plain)
+	for i = 0, 9 do
+		crate(-90 + i * 19 + i % 2 * 4, 0, 8, 4 + i % 3, 6, i % 4 + 1)
+	end
+	crate(-86, 4, 6, 4, 5, 3)
 	for i = 0, 3 do
-		local barrel = part(88 + i % 2 * 4, 2.5, BACK + 20 + i // 2 * 4, 5, 3, 3, paints[4], plain)
-		barrel.Shape = Enum.PartType.Cylinder
-		barrel.CFrame *= CFrame.Angles(0, 0, math.pi / 2)
+		for _, band in { { 5, 3, rgb(66, 74, 80) }, { 0.3, 3.2, rgb(44, 48, 52) } } do
+			local barrel = part(88 + i % 2 * 4, 2.5, BACK + 20 + i // 2 * 4, band[1] :: number, band[2] :: number, band[2] :: number, band[3] :: Color3, metal)
+			barrel.Shape = Enum.PartType.Cylinder
+			barrel.CFrame *= CFrame.Angles(0, 0, math.pi / 2)
+		end
 	end
 	local function lamp(place: Vector3, bright: number, angle: number, shadows: boolean)
 		local p = part(place.X, HIGH - 4.6, place.Z, 1, 0.4, 1, rgb(255, 240, 210), Enum.Material.Neon)
 		p.Transparency = 1
 		local light = Instance.new("SpotLight")
-		light.Face, light.Range, light.Brightness, light.Angle, light.Shadows, light.Color = Enum.NormalId.Bottom, 60, bright, angle, shadows, rgb(255, 238, 208)
+		light.Face, light.Range, light.Brightness, light.Angle, light.Shadows, light.Color = Enum.NormalId.Bottom, 60, bright, angle, shadows, rgb(255, 243, 225)
 		light.Parent = p
 	end
-	lamp(Vector3.new(0, 0, 14), 3.6, 120, true)
-	lamp(Vector3.new(26, 0, 30), 2.5, 110, false)
+	lamp(Vector3.new(0, 0, 14), 1.8, 120, true)
+	lamp(Vector3.new(26, 0, 30), 1.25, 110, false)
 	for _, back in HangarRoom.Back do
-		lamp(back.Position + Vector3.new(0, 0, 4), 2.6, 95, false)
+		lamp(back.Position + Vector3.new(0, 0, 4), 1.1, 95, false)
 	end
 	return folder
 end
@@ -99,7 +112,7 @@ end
 
 -- light of the room instead of the sun
 local LOOK: { [string]: any } = {
-	Ambient = rgb(150, 153, 162), OutdoorAmbient = rgb(150, 153, 162), Brightness = 0, ExposureCompensation = 0.1, EnvironmentDiffuseScale = 0.15, EnvironmentSpecularScale = 0.25,
+	Ambient = rgb(165, 168, 176), OutdoorAmbient = rgb(165, 168, 176), Brightness = 0, ExposureCompensation = 0.1, EnvironmentDiffuseScale = 0.3, EnvironmentSpecularScale = 0.6,
 }
 local before: { [string]: any } = {}
 local off: { Instance } = {}
