@@ -50,7 +50,7 @@ Ui.Icon(purse, "coin", 20, Ui.Color.Gold, { Position = UDim2.fromOffset(0, 6) })
 local coinLabel = Ui.Text(purse, { Name = "Value", Text = "0", TextSize = 16, Position = UDim2.fromOffset(27, 0), Size = UDim2.fromOffset(0, 32), AutomaticSize = Enum.AutomaticSize.X })
 
 -- what is left of the weapons; on a phone the buttons show it
-local ammo = Ui.Make("Frame", { Name = "Ammo", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -18, 0, 50), Size = UDim2.fromOffset(164, 56) }, root)
+local ammo = Ui.Make("Frame", { Name = "Ammo", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -18, 0, 50), Size = UDim2.fromOffset(164, 56), ClipsDescendants = true }, root)
 Ui.Glass(ammo, 14)
 local function ammoRow(icon: string, word: string, y: number): TextLabel
 	Ui.Icon(ammo, icon, 17, Ui.Color.White, { Position = UDim2.fromOffset(10, y + 4) })
@@ -58,6 +58,8 @@ local function ammoRow(icon: string, word: string, y: number): TextLabel
 	return Ui.Text(ammo, { TextSize = 13, TextXAlignment = Enum.TextXAlignment.Right, Position = UDim2.fromOffset(94, y), Size = UDim2.fromOffset(60, 25) })
 end
 local rocketDots, flareDots = ammoRow("rocket", "Ракеты (R)", 3), ammoRow("flare", "Ловушки (Q)", 28)
+local bombDots = ammoRow("bomb", "Бомбы (C)", 53)
+bombDots.Size, bombDots.Position = UDim2.fromOffset(70, 25), UDim2.fromOffset(84, 53)
 
 -- big message
 local banner = text(gui, UDim2.fromScale(0.6, 0.065), UDim2.fromScale(0.2, 0.23), GOLD, 32)
@@ -142,12 +144,20 @@ UserInputService.InputEnded:Connect(function(input)
 	end
 end)
 
+local streak = { at = 0, count = 0, coins = 0 }
 TargetNotify.OnClientEvent:Connect(function(kind, what, coins)
 	if kind == "hit" and typeof(what) == "Instance" and what:IsA("Model") then
 		hitTarget = what
 		hitUntil = os.clock() + Config.BarTime
 	elseif kind == "destroyed" then
-		banner.Text = `Цель уничтожена: {what}` .. (if coins > 0 then `   +{coins} монет` else "") -- houses give nothing
+		-- a bomb destroys several at once: one message with the sum
+		local now = os.clock()
+		if now - streak.at > 1.5 then
+			streak.count, streak.coins = 0, 0
+		end
+		streak.at, streak.count, streak.coins = now, streak.count + 1, streak.coins + coins
+		banner.Text = (if streak.count == 1 then `Цель уничтожена: {what}` else `Уничтожено целей: {streak.count}`)
+			.. (if streak.coins > 0 then `   +{Ui.Spaced(streak.coins)} монет` else "") -- houses give nothing
 		banner.TextTransparency, banner.TextStrokeTransparency = 0, 0.4
 		TweenService:Create(banner, TweenInfo.new(0.7, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false, 2.6), { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
 	end
@@ -180,6 +190,12 @@ RunService:BindToRenderStep("TargetHUD", Enum.RenderPriority.Camera.Value + 3, f
 		-- more than 8 dots do not fit in the row
 		rocketDots.Text = if most > 8 then `{left}/{most}` else string.rep("●", left) .. string.rep("○", most - left)
 		flareDots.Text = string.rep("●", flares) .. string.rep("○", CombatConfig.FlareCharges - flares)
+		-- not every plane has bombs
+		local bombs, mostBombs = (player:GetAttribute("Bombs") or 0) :: number, (player:GetAttribute("MaxBombs") or 0) :: number
+		ammo.Size = UDim2.fromOffset(164, if mostBombs > 0 then 81 else 56)
+		local wait = ((player:GetAttribute("BombsBackAt") or 0) :: number) - workspace:GetServerTimeNow()
+		bombDots.Text = if bombs > 0 then string.rep("●", bombs) .. string.rep("○", mostBombs - bombs) else `{math.max(0, math.ceil(wait))} с`
+		bombDots.TextColor3 = if bombs > 0 then GOLD else RED
 		rocketDots.TextColor3 = if left > 0 then GOLD else RED
 		flareDots.TextColor3 = if flares > 0 then GOLD else RED
 	end

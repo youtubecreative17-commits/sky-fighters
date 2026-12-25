@@ -26,6 +26,7 @@ local FireRocket = remote("FireRocket") -- client -> server: direction of the cr
 local Flares = remote("Flares") -- client -> server: drop the flares
 local CombatNotify = remotes.CombatNotify :: RemoteEvent
 local AimMath = require(ReplicatedStorage.Shared.AimMath)
+local BombConfig = require(ReplicatedStorage.Shared.BombConfig)
 local RocketFx = remote("RocketFx") -- server -> clients: launches and hits
 local TargetNotify = remote("TargetNotify") -- server -> one player: hits and coins
 
@@ -120,9 +121,9 @@ local function revive(target: Model, life: Life)
 end
 
 local CHAIN_RANGE, CHAIN_PART = 100, 0.7 -- ammo: a blast hurts the stores next to it
-local damage: (Model, number, Player) -> ()
+local damage: (Model, number, Player, number?) -> () -- the last one: another strength of the chain
 
-local function destroyTarget(target: Model, life: Life, by: Player)
+local function destroyTarget(target: Model, life: Life, by: Player, chain: number?)
 	life.dead = true -- from here nobody can be paid for this life again
 	local respawn = (target:GetAttribute("Respawn") or 300) :: number
 	target:SetAttribute("RespawnAt", workspace:GetServerTimeNow() + respawn)
@@ -154,7 +155,7 @@ local function destroyTarget(target: Model, life: Life, by: Player)
 				task.delay(0.5 + math.random() * 0.5, function()
 					if other.Parent and by.Parent then -- the coins go to the pilot who started it
 						RocketFx:FireAllClients("hit", 0, other:GetPivot().Position + Vector3.new(0, 8, 0), "target")
-						damage(other, ((other:GetAttribute("MaxHealth") or 100) :: number) * CHAIN_PART, by)
+						damage(other, ((other:GetAttribute("MaxHealth") or 100) :: number) * (chain or CHAIN_PART), by, chain)
 					end
 				end)
 			end
@@ -162,7 +163,7 @@ local function destroyTarget(target: Model, life: Life, by: Player)
 	end
 end
 
-function damage(target: Model, amount: number, player: Player)
+function damage(target: Model, amount: number, player: Player, chain: number?)
 	local life = lives[target]
 	if not life or life.dead then
 		return
@@ -175,7 +176,7 @@ function damage(target: Model, amount: number, player: Player)
 	health -= real
 	target:SetAttribute("Health", health)
 	if health <= 0 then
-		destroyTarget(target, life, player)
+		destroyTarget(target, life, player, chain)
 	elseif health / max <= Config.DamagedAt and life.look == "Intact" then
 		show(target, "Damaged")
 		target:SetAttribute("Condition", "Damaged")
@@ -531,5 +532,44 @@ RunService.Heartbeat:Connect(function(dt)
 			RocketFx:FireAllClients("hit", r.id, r.pos, "air")
 			table.remove(rockets, i)
 		end
+	end
+end)
+
+-- ===== bombs =====
+-- BombService flies them and asks here: "ahead" = one is on its way to this point, "hit" = it fell
+local BombBlast = Instance.new("BindableEvent")
+BombBlast.Name = "BombBlast"
+BombBlast.Parent = ServerScriptService
+
+BombBlast.Event:Connect(function(what: string, point: Vector3, player: Player)
+	-- distance from the blast to the closest wall of every objective around
+	local around: { [Model]: number } = {}
+	for _, p in workspace:GetPartBoundsInRadius(point, BombConfig.Radius, near) do
+		local target = if p.Name == "Solid" then targetOf(p) else nil
+		if target then
+			local dist = ((p :: Part):GetClosestPointOnSurface(point) - point).Magnitude
+			around[target] = math.min(around[target] or math.huge, dist)
+		end
+	end
+	local closest, best = nil :: Model?, math.huge
+	for target, dist in around do
+		if what == "ahead" then
+			warm(target)
+			continue
+		end
+		if dist < best then
+			closest, best = target, dist
+		end
+		local amount = BombConfig.DamageAt(dist)
+		if amount > 0 then
+			task.delay(dist / BombConfig.Wave, function()
+				if target.Parent and player.Parent then
+					damage(target, amount, player, BombConfig.Chain)
+				end
+			end)
+		end
+	end
+	if closest then
+		TargetNotify:FireClient(player, "hit", closest)
 	end
 end)

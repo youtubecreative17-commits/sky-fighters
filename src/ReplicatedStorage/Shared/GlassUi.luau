@@ -26,6 +26,8 @@ local CELLS: { [string]: number } = {
 	ok = 8, lock = 9, coin = 10, paint = 11, trail = 12, badge = 13, up = 14, back = 15,
 }
 
+local OWN: { [string]: string } = { bomb = "rbxassetid://83266665392571" } -- later icons, each is its own picture
+
 local UserInputService = game:GetService("UserInputService")
 local playerGui = game:GetService("Players").LocalPlayer:WaitForChild("PlayerGui")
 
@@ -57,10 +59,11 @@ function GlassUi.Glass(o: any, radius: number?)
 end
 
 function GlassUi.Icon(parent: Instance, name: string, size: number, color: Color3, props: { [string]: any }?): ImageLabel
-	local cell = CELLS[name]
+	local own = OWN[name]
+	local cell = CELLS[name] or 0
 	local o = make("ImageLabel", {
-		Name = "Icon", BackgroundTransparency = 1, Image = ICONS, ImageRectSize = Vector2.new(CELL, CELL),
-		ImageRectOffset = Vector2.new(cell % 4 * CELL, cell // 4 * CELL), ImageColor3 = color, Size = UDim2.fromOffset(size, size),
+		Name = "Icon", BackgroundTransparency = 1, Image = own or ICONS, ImageRectSize = if own then Vector2.zero else Vector2.new(CELL, CELL),
+		ImageRectOffset = if own then Vector2.zero else Vector2.new(cell % 4 * CELL, cell // 4 * CELL), ImageColor3 = color, Size = UDim2.fromOffset(size, size),
 	}, nil)
 	for k, v in props or {} do
 		o[k] = v

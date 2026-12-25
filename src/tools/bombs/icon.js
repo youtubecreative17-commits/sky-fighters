@@ -1,0 +1,3 @@
+const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:256,height:256}});
+await p.setContent(`<body style="margin:0;background:transparent"><svg width=256 height=256 viewBox="0 0 128 128"><g transform="rotate(35 64 64)" fill="#fff"><path d="M64 118 C50 106 45 90 45 74 C45 58 51 47 56 40 L72 40 C77 47 83 58 83 74 C83 90 78 106 64 118Z"/><path d="M53 36 L42 24 L42 8 L56 17 L56 36Z M75 36 L86 24 L86 8 L72 17 L72 36Z M60 12 H68 V36 H60Z"/></g></svg>`);
+await p.screenshot({path:'/mnt/project-files/bombs/icon_bomb.png',omitBackground:true});await b.close()})()
