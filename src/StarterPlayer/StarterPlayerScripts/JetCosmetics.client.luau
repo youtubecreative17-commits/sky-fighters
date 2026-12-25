@@ -1,7 +1,8 @@
 --!strict
 -- Dresses the jets in what their pilots bought: skin, emblem, stickers, golden canopy, trail.
 -- Everything is made by every client for itself, from the player attributes "Wear" .. slot.
--- The jet behind the start menu shows the look of this player.
+-- The jet behind the start menu shows the look of this player. The jet in the hangar of the shop
+-- also tries on what is not bought yet: its attributes "Try" .. slot; "ShowTrail" = flames at the nozzles.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
@@ -90,6 +91,41 @@ local function addTrail(body: BasePart, id: string, into: Folder, made: { Instan
 	end
 end
 
+-- a trail for a jet that stands: short flames behind the nozzles
+local function addFlames(body2: BasePart, id: string, into: Folder, made: { Instance })
+	local look = TRAILS[id]
+	if not look then
+		return
+	end
+	for _, x in if look.One then { 0 } else { -1.2, 1.2 } do
+		local a, b = Instance.new("Attachment"), Instance.new("Attachment")
+		a.CFrame = FROM_BODY2 * CFrame.new(x, 0.4, 17.6)
+		b.CFrame = FROM_BODY2 * CFrame.new(x * 1.6, 0.4, 44)
+		a.Parent, b.Parent = body2, body2
+		table.insert(made, a)
+		table.insert(made, b)
+		local beam = Instance.new("Beam")
+		beam.Attachment0, beam.Attachment1 = a, b
+		beam.FaceCamera, beam.Segments = true, 6
+		beam.Texture, beam.TextureMode = look.Texture, Enum.TextureMode.Stretch
+		beam.Color = colors(look.Colors)
+		beam.LightEmission, beam.LightInfluence = look.Light, 0
+		beam.Transparency = numbers(0, 0.05, 0.5, 0.35, 1, 1)
+		beam.Width0, beam.Width1 = look.Size * 0.9, look.Size * 2.6
+		beam.Parent = into
+		if look.Spark then
+			local fx = Instance.new("ParticleEmitter")
+			fx.Texture, fx.Color = look.Spark, ColorSequence.new(look.SparkColor or Color3.new(1, 1, 1))
+			fx.LightEmission, fx.LightInfluence = 0.3, 0
+			fx.Size = numbers(0, (look.SparkSize or 1) * 0.4, 0.4, (look.SparkSize or 1) * 0.8, 1, 0)
+			fx.Lifetime, fx.Rate, fx.Speed = NumberRange.new(0.8, 1.4), 14, NumberRange.new(14, 24)
+			fx.EmissionDirection, fx.SpreadAngle = Enum.NormalId.Back, Vector2.new(9, 9)
+			fx.Rotation, fx.RotSpeed = NumberRange.new(0, 360), NumberRange.new(-120, 120)
+			fx.Parent = a
+		end
+	end
+end
+
 type Dressed = { key: string, folder: Folder?, made: { Instance }, old: { [BasePart]: { Color: Color3, Reflectance: number, Transparency: number, Material: Enum.Material } } }
 local dressed: { [Instance]: Dressed } = {}
 
@@ -118,11 +154,16 @@ local function dress(jet: Instance, visual: Instance, owner: Player)
 	end
 	local key = tostring(count)
 	for _, slot in { "Skin", "Trail", "Emblem", "Sticker", "Canopy" } do
-		local item = Catalog.Wears(owner, slot)
+		local try = jet:GetAttribute("Try" .. slot)
+		local item = if typeof(try) == "string" then Catalog.Items[try] else Catalog.Wears(owner, slot)
 		if item then
 			wear[slot] = item
 			key ..= item.Id
 		end
+	end
+	local flames = jet:GetAttribute("ShowTrail") == true
+	if flames then
+		key ..= "flames"
 	end
 	local state = dressed[jet]
 	if state and state.key == key then
@@ -198,6 +239,8 @@ local function dress(jet: Instance, visual: Instance, owner: Player)
 	end
 	if wear.Trail and main ~= body2 then
 		addTrail(main, wear.Trail.Id, folder, state.made)
+	elseif wear.Trail and flames then
+		addFlames(body2, wear.Trail.Id, folder, state.made)
 	end
 	folder.Parent = jet
 end
@@ -270,8 +313,14 @@ while true do
 			dress(jet, jet, player)
 		end
 	end
+	local room = workspace:FindFirstChild("HangarRoom")
+	local mine = room and room:FindFirstChild("F18")
+	if mine then
+		dress(mine, mine, player)
+	end
 	for jet in dressed do
 		if not jet:IsDescendantOf(workspace) then
+			undress(dressed[jet]) -- the jet of the hangar comes back
 			dressed[jet] = nil
 		end
 	end
