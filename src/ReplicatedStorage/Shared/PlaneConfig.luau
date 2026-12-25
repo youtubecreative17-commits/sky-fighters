@@ -6,13 +6,14 @@
 local PlaneConfig = {}
 
 export type Plane = {
-	Id: string, Item: string?, Title: string, Text: string, Template: string, Model: string,
+	Id: string, Item: string?, -- Item: the thing in ShopCatalog, the first plane has none
+	Title: string, Text: string, Template: string, Model: string,
 	Nozzles: { Vector3 }, -- where the trails begin, studs from the middle of the jet
-	Pins: { [string]: Vector3 }?, -- the parts to tap in the hangar
-	-- Skins of a plane that is painted on its own parts: ShopCatalog id -> its colour picture, the same as in
+	Pins: { [string]: Vector3 }, -- the parts to tap in the hangar
+	-- Skins: ShopCatalog id -> its colour picture, the same as in
 	-- ReplicatedStorage.JetCosmetics.<Id>.Paint.<ShopCatalog id>, where scripts may not read it.
 	-- The usual grey is on the parts of the models.
-	Skins: { [string]: string }?,
+	Skins: { [string]: string },
 	Mark: { [string]: Color3 }?, -- colour of the falcon on the fin; a skin that is not here has none
 	Cards: { [string]: number }?, CardImage: string?, -- pictures for the shop: cells of 256 x 128, two in a row
 	EmblemText: string?,
@@ -26,7 +27,17 @@ PlaneConfig.First = "F18"
 PlaneConfig.Planes = {
 	F18 = {
 		Id = "F18", Title = "F/A-18", Text = "Твой первый истребитель", Template = "JetTemplate", Model = "F18",
-		Nozzles = { Vector3.new(-1.2, 0, 15), Vector3.new(1.2, 0, 15) },
+		Nozzles = { Vector3.new(-1.16, -1.03, 15), Vector3.new(1.16, -1.03, 15) },
+		Pins = {
+			Sticker = Vector3.new(-0.8, -0.8, -10.6), Skin = Vector3.new(-5, -0.4, 3), Canopy = Vector3.new(0, 2.1, -6),
+			Emblem = Vector3.new(-3, 1.8, 9.6), Trail = Vector3.new(-1.2, -0.8, 14.6),
+		},
+		Skins = {
+			skin_crimson = "rbxassetid://130824272654421", skin_arctic = "rbxassetid://89642022118972", skin_neon = "rbxassetid://88226061415432",
+			skin_tiger = "rbxassetid://104812373223316", skin_storm = "rbxassetid://88438550938260", skin_shark = "rbxassetid://85424146460952",
+		},
+		CardImage = "rbxassetid://117784924127681",
+		Cards = { skin_crimson = 0, skin_arctic = 1, skin_neon = 2, skin_tiger = 3, skin_storm = 4, skin_shark = 5, canopy_gold = 6 },
 	},
 	F16 = {
 		Id = "F16", Item = "plane_f16", Title = "F-16", Text = "Лёгкий истребитель с одним мотором", Template = "JetTemplate_F16", Model = "F16",
@@ -62,7 +73,7 @@ function PlaneConfig.Of(player: Player): Plane
 	return PlaneConfig.Planes[PlaneConfig.First]
 end
 
--- the plane of a jet in the world (its attribute "Plane", the first plane has none)
+-- the plane of a jet in the world (its attribute "Plane")
 function PlaneConfig.Kind(jet: Instance): Plane
 	local id = jet:GetAttribute("Plane")
 	return PlaneConfig.Planes[if typeof(id) == "string" then id else PlaneConfig.First] or PlaneConfig.Planes[PlaneConfig.First]

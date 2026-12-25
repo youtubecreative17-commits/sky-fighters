@@ -1,7 +1,7 @@
 --!strict
--- Moving parts of the planes that have them (attribute "Plane" on the jet): the control surfaces follow
--- the turning of the jet, the landing gear folds, the nozzle gets narrower, a fired rocket is gone.
--- Every client moves the parts for itself, nothing is sent. The first plane has no moving parts.
+-- Moving parts of the planes (attribute "Plane" on the jet): the control surfaces follow the turning
+-- of the jet, the landing gear folds, the nozzles get narrower, a fired rocket or a dropped bomb is gone.
+-- Every client moves the parts for itself, nothing is sent.
 local ContentProvider = game:GetService("ContentProvider")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -14,13 +14,18 @@ local mine = "Jet_" .. player.UserId
 local SEEN = 900 -- studs; the surfaces of a jet farther than this do not move
 local GEAR_TIME = 1.3 -- seconds
 local rad = math.rad
-local LEGS = { GearNose = -rad(96), GearMainL = rad(88), GearMainR = rad(88) } -- folded; the nose leg goes back, the others forward
+-- the folded legs of every plane: minus = the leg goes back, plus = forward
+local LEGS: { [string]: { [string]: number } } = {
+	F16 = { GearNose = -rad(96), GearMainL = rad(88), GearMainR = rad(88) },
+	F18 = { GearNose = -rad(96), GearMainL = -rad(88), GearMainR = -rad(88) },
+}
 
 type State = {
 	jet: Model, root: BasePart, owner: Player?, own: boolean,
 	hinges: { [string]: Motor6D }, now: { [string]: number },
-	wheels: { BasePart }, rockets: { BasePart }, nozzle: BasePart?, wide: Vector3, narrow: number,
-	pitch: number, roll: number, yaw: number, gear: number, shown: boolean?, left: number,
+	legs: { [string]: number }, wheels: { BasePart }, load: { [string]: { BasePart } }, left: { [string]: number }, -- load: Rockets, Bombs
+	nozzles: { [BasePart]: Vector3 }, narrow: number, -- the whole size of each nozzle
+	pitch: number, roll: number, yaw: number, gear: number, shown: boolean?,
 }
 local states: { [Model]: State } = {}
 
@@ -32,8 +37,8 @@ local function make(jet: Model): State?
 	local id = jet:GetAttribute("OwnerUserId")
 	local s: State = {
 		jet = jet, root = root, owner = if typeof(id) == "number" then Players:GetPlayerByUserId(id) else nil, own = jet.Name == mine,
-		hinges = {}, now = {}, wheels = {}, rockets = {}, nozzle = nil, wide = Vector3.one, narrow = 1,
-		pitch = 0, roll = 0, yaw = 0, gear = if jet.Parent and jet.Parent.Name == "ParkedJets" then 1 else 0, shown = nil, left = -1,
+		hinges = {}, now = {}, legs = LEGS[Planes.Kind(jet).Id] or {}, wheels = {}, load = { Rockets = {}, Bombs = {} }, left = {}, nozzles = {}, narrow = 1,
+		pitch = 0, roll = 0, yaw = 0, gear = if jet.Parent and jet.Parent.Name == "ParkedJets" then 1 else 0, shown = nil,
 	}
 	for _, p in visual:GetChildren() do
 		if not p:IsA("BasePart") then
@@ -46,11 +51,12 @@ local function make(jet: Model): State?
 		if p:GetAttribute("Wheels") then
 			table.insert(s.wheels, p)
 		end
-		local number = tonumber(string.match(p.Name, "^Rocket(%d+)$"))
-		if number then
-			s.rockets[number] = p
-		elseif p.Name == "Nozzle" then
-			s.nozzle, s.wide = p, p.Size
+		local kind, number = string.match(p.Name, "^(%a+)(%d+)$")
+		local list = if kind then s.load[kind .. "s"] else nil
+		if list then
+			list[tonumber(number) :: number] = p
+		elseif string.match(p.Name, "^Nozzle[LR]?$") then
+			s.nozzles[p] = p.Size
 		end
 	end
 	return s
@@ -83,18 +89,20 @@ local function move(s: State, dt: number)
 	end
 	if shown then
 		local k = s.gear * s.gear * (3 - 2 * s.gear)
-		for name, folded in LEGS do
+		for name, folded in s.legs do
 			turn(s, name, folded * (1 - k))
 		end
 	end
 
-	-- the rockets that are left
-	local left = if s.owner then s.owner:GetAttribute("Rockets") else nil
-	local count = if typeof(left) == "number" then left else #s.rockets
-	if s.left ~= count then
-		s.left = count
-		for i, p in s.rockets do
-			p.Transparency = if i <= count then 0 else 1
+	-- the rockets and bombs that are left
+	for kind, list in s.load do
+		local left = if s.owner then s.owner:GetAttribute(kind) else nil
+		local count = if typeof(left) == "number" then left else #list
+		if s.left[kind] ~= count then
+			s.left[kind] = count
+			for i, p in list do
+				p.Transparency = if i <= count then 0 else 1
+			end
 		end
 	end
 
@@ -114,20 +122,22 @@ local function move(s: State, dt: number)
 	turn(s, "StabR", pitch + roll * 0.6)
 	turn(s, "FlaperonL", droop - roll)
 	turn(s, "FlaperonR", droop + roll)
-	turn(s, "Rudder", -s.yaw * 0.4, true)
+	turn(s, "AileronL", droop * 0.5 - roll)
+	turn(s, "AileronR", droop * 0.5 + roll)
+	for _, name in { "Rudder", "RudderL", "RudderR" } do
+		turn(s, name, -s.yaw * 0.4, true)
+	end
 
-	local nozzle = s.nozzle
-	if nozzle then
-		local want = 0.9
-		if s.jet:GetAttribute("Burner") or s.jet:GetAttribute("Afterburner") then
-			want = 1
-		elseif s.own then
-			want = 1 - 0.14 * math.clamp((s.jet:GetAttribute("Throttle") or 0) :: number, 0, 1)
-		end
-		local next = s.narrow + (want - s.narrow) * (1 - math.exp(-dt * 4))
-		s.narrow = next
-		if math.abs(nozzle.Size.X - s.wide.X * next) > 0.02 then
-			nozzle.Size = s.wide * Vector3.new(next, next, 1)
+	local want = 0.9
+	if s.jet:GetAttribute("Burner") or s.jet:GetAttribute("Afterburner") then
+		want = 1
+	elseif s.own then
+		want = 1 - 0.14 * math.clamp((s.jet:GetAttribute("Throttle") or 0) :: number, 0, 1)
+	end
+	s.narrow += (want - s.narrow) * (1 - math.exp(-dt * 4))
+	for nozzle, whole in s.nozzles do
+		if math.abs(nozzle.Size.X - whole.X * s.narrow) > 0.02 then
+			nozzle.Size = whole * Vector3.new(s.narrow, s.narrow, 1)
 		end
 	end
 end
@@ -162,7 +172,7 @@ end)
 local asked: { [string]: boolean } = {}
 local function fetch()
 	local plane = Planes.Of(player)
-	if not plane.Item or asked[plane.Id] then
+	if asked[plane.Id] then
 		return
 	end
 	asked[plane.Id] = true

@@ -14,7 +14,6 @@ local pieces = ReplicatedStorage:WaitForChild("JetCosmetics") -- a folder in it 
 local VictoryFx = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("VictoryFx") :: RemoteEvent
 local player = Players.LocalPlayer
 
-local FROM_BODY2 = CFrame.new(0, -2.875, -8.7) -- from the part Body2 to the middle of the jet
 local GOLD_GLASS = Color3.fromRGB(255, 176, 32)
 local TRAIL_SPEED = 90 -- studs/s, slower = no trail
 local rgb = Color3.fromRGB
@@ -99,17 +98,16 @@ local function addTrail(body: BasePart, id: string, into: Folder, made: { Instan
 end
 
 -- a trail for a jet that stands: short flames behind the nozzles
-local function addFlames(body2: BasePart, toMiddle: CFrame, id: string, into: Folder, made: { Instance }, plane: Planes.Plane)
+local function addFlames(shell: BasePart, toMiddle: CFrame, id: string, into: Folder, made: { Instance }, plane: Planes.Plane)
 	local look = TRAILS[id]
 	if not look then
 		return
 	end
 	for _, at in starts(look, plane) do
 		local a, b = Instance.new("Attachment"), Instance.new("Attachment")
-		local y = at.Y + (if plane.Item then 0 else 0.4)
-		a.CFrame = toMiddle * CFrame.new(at.X, y, at.Z + (if plane.Item then 0.3 else 2.6))
-		b.CFrame = toMiddle * CFrame.new(at.X * 1.6, y, at.Z + 29)
-		a.Parent, b.Parent = body2, body2
+		a.CFrame = toMiddle * CFrame.new(at.X, at.Y, at.Z + 0.3)
+		b.CFrame = toMiddle * CFrame.new(at.X * 1.6, at.Y, at.Z + 29)
+		a.Parent, b.Parent = shell, shell
 		table.insert(made, a)
 		table.insert(made, b)
 		local beam = Instance.new("Beam")
@@ -174,7 +172,7 @@ end
 -- jet for each skin. Until they are here the jet keeps its look (not longer than PATIENCE seconds).
 local PATIENCE = 15
 local function warm(jet: PVInstance, plane: Planes.Plane)
-	if not plane.Skins or jet:FindFirstChild("Warm") then
+	if jet:FindFirstChild("Warm") then
 		return
 	end
 	local shelf = pieces:WaitForChild(plane.Id)
@@ -215,7 +213,7 @@ local function dress(jet: Instance, visual: Instance, owner: Player)
 		return
 	end
 	local plane = Planes.Kind(jet)
-	local picture = if wear.Skin and plane.Skins then plane.Skins[wear.Skin.Id] else nil
+	local picture = if wear.Skin then plane.Skins[wear.Skin.Id] else nil
 	if state and picture then
 		if state.wish ~= key then
 			state.wish, state.since = key, os.clock()
@@ -225,11 +223,11 @@ local function dress(jet: Instance, visual: Instance, owner: Player)
 		end
 	end
 	-- the part everything is measured from, and the way from it to the middle of the jet
-	local body2 = visual:FindFirstChild(if plane.Item then "Body" else "Body2") :: BasePart?
-	if not body2 then
+	local shell = visual:FindFirstChild("Body") :: BasePart?
+	if not shell then
 		return
 	end
-	local toMiddle = if plane.Item then body2:GetAttribute("ToMiddle") :: CFrame else FROM_BODY2
+	local toMiddle = shell:GetAttribute("ToMiddle") :: CFrame
 	if not state then
 		state = { key = "", wish = "", since = 0, folder = nil, made = {}, painted = {}, old = {} }
 		dressed[jet] = state
@@ -240,9 +238,9 @@ local function dress(jet: Instance, visual: Instance, owner: Player)
 		return
 	end
 
-	local main = if jet:IsA("Model") and jet.PrimaryPart then jet.PrimaryPart :: BasePart else body2
-	local middle = body2.CFrame * toMiddle
-	local shelf = if plane.Item then pieces:WaitForChild(plane.Id) else pieces
+	local main = if jet:IsA("Model") and jet.PrimaryPart then jet.PrimaryPart :: BasePart else shell
+	local middle = shell.CFrame * toMiddle
+	local shelf = pieces:WaitForChild(plane.Id)
 	local folder = Instance.new("Folder")
 	folder.Name = "Cosmetics"
 	state.folder = folder
@@ -265,45 +263,24 @@ local function dress(jet: Instance, visual: Instance, owner: Player)
 		return part
 	end
 
-	local skin = wear.Skin
-	if plane.Skins then -- painted on its own parts
-		local look: SurfaceAppearance? = nil
-		if skin and plane.Skins[skin.Id] then
-			look = shelf:WaitForChild("Paint"):WaitForChild(skin.Id) :: SurfaceAppearance
-		else
-			skin = nil
-		end
-		local mark = if plane.Mark then plane.Mark[if skin then skin.Id else "usual"] else nil
-		for _, part in visual:GetChildren() do
-			if look and part:IsA("MeshPart") and part:GetAttribute("Paint") then
-				paint(state, part, look)
-			elseif part:IsA("BasePart") and part.Name == "Falcon" then
-				change(part).Transparency = if mark and not wear.Emblem then 0 else 1
-				part.Color = mark or part.Color
-			end
-		end
-	elseif skin and not skin.Texture then
-		skin = nil -- a skin of another plane
-	end
-	if skin and (skin.Texture or plane.Skins) then
-		if skin.Texture and not plane.Skins then
-			add("Skin").TextureID = skin.Texture
-		end
-		for name, color in skin.Glow or {} do
-			add(name).Color = color
-		end
-	end
+	local skin = if picture then wear.Skin else nil -- a skin of another plane is not worn
+	local look = if skin then shelf:WaitForChild("Paint"):WaitForChild(skin.Id) :: SurfaceAppearance else nil
+	local mark = if plane.Mark then plane.Mark[if skin then skin.Id else "usual"] else nil
 	for _, part in visual:GetChildren() do
-		if not part:IsA("BasePart") or part:GetAttribute("GearPart") then
+		if not part:IsA("BasePart") then
 			continue
-		elseif skin and not plane.Skins and part.Name == "Paint" then -- the usual grey of the first plane
-			change(part).Transparency = 1
-		elseif skin and skin.Dark and part.Name == "Dark" then
-			change(part).Color = skin.Dark
+		elseif look and part:GetAttribute("Paint") then
+			paint(state, part, look)
+		elseif part.Name == "Falcon" then
+			change(part).Transparency = if mark and not wear.Emblem then 0 else 1
+			part.Color = mark or part.Color
 		elseif wear.Canopy and part.Name == "Glass" then
 			change(part).Color = GOLD_GLASS
 			part.Material, part.Reflectance = Enum.Material.SmoothPlastic, 0.35
 		end
+	end
+	for name, color in if skin and skin.Glow then skin.Glow else {} do
+		add(name).Color = color
 	end
 	-- a little transparent: only then the clear places of the picture are clear
 	if wear.Emblem then
@@ -316,10 +293,10 @@ local function dress(jet: Instance, visual: Instance, owner: Player)
 			piece.TextureID, piece.Transparency = if side == "StickerA" and wear.Sticker.TextureA then wear.Sticker.TextureA else wear.Sticker.Image, 0.02
 		end
 	end
-	if wear.Trail and main ~= body2 then
+	if wear.Trail and main ~= shell then
 		addTrail(main, wear.Trail.Id, folder, state.made, plane)
 	elseif wear.Trail and flames then
-		addFlames(body2, toMiddle, wear.Trail.Id, folder, state.made, plane)
+		addFlames(shell, toMiddle, wear.Trail.Id, folder, state.made, plane)
 	end
 	folder.Parent = jet
 end
@@ -372,32 +349,27 @@ local function fly(jet: Instance, on: boolean)
 	end
 end
 
--- behind the start menu stands the plane the player flies
+-- behind the start menu stands the plane the player flies, in full detail (the parked jets are simpler)
 local guest: Model? = nil
-local hiding = false
 local function menuJet(jet: Model): Model
 	local plane = Planes.Of(player)
 	if guest and (guest:GetAttribute("Plane") ~= plane.Id or not guest.Parent) then
 		guest:Destroy()
 		guest = nil
 	end
-	if plane.Item and not guest then
+	if not guest then
 		local new = ReplicatedStorage:WaitForChild("Hangar"):WaitForChild(plane.Model):Clone() :: Model
 		new.Name = "MenuPlane"
 		new:PivotTo(jet:GetPivot())
 		new.Parent = workspace
 		guest = new
 	end
-	if guest or hiding then
-		hiding = guest ~= nil
-		local hide = if guest then 1 else 0
-		for _, d in jet:GetDescendants() do -- its parts may arrive later
-			if d:IsA("BasePart") and d.LocalTransparencyModifier ~= hide then
-				d.LocalTransparencyModifier = hide
-			end
+	for _, d in jet:GetDescendants() do -- its parts may arrive later
+		if d:IsA("BasePart") and d.LocalTransparencyModifier ~= 1 then
+			d.LocalTransparencyModifier = 1
 		end
 	end
-	return guest or jet
+	return guest :: Model
 end
 
 while true do
