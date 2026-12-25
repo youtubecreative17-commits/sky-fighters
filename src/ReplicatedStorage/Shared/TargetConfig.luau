@@ -1,15 +1,20 @@
 --!strict
 -- Settings of rockets and destructible objectives (shared by server and clients).
+local AimMath = require(script.Parent:WaitForChild("AimMath"))
+
 local C = {
 	-- rockets
-	MaxRockets = 8,
-	ReloadTime = 1.6, -- seconds for one rocket
+	MaxRockets = 4, -- for a jet whose template has no attribute Rockets (each plane has its own number, 4 to 12)
+	ReloadTime = 8, -- seconds after the last launch, then the whole load is back
 	FireInterval = 0.35, -- between two launches
-	RocketDamage = 100,
+	RocketDamage = 150, -- to objectives; jets take CombatConfig.RocketDamage
 	StartBoost = 160, -- added to the speed of the jet
 	Accel = 700,
 	MaxSpeed = 1150,
 	Life = 6,
+	HomingSpeed = 850, -- a rocket that follows a jet is slower, so there is time to react
+	HomingTurn = 1.1, -- rad/s
+	HomingSync = 0.15, -- seconds between corrections for the clients
 	Rails = { Vector3.new(-9, -3, 2), Vector3.new(9, -3, 2) },
 	RocketRadius = 2.5, -- thickness of the flying rocket
 	BlastRadius = 20, -- a miss this close to a building still hurts it
@@ -57,6 +62,16 @@ C.Points = {
 -- model point -> world
 function C.World(pivot: CFrame, p: { number }): Vector3
 	return pivot:PointToWorldSpace(Vector3.new(-p[1], p[3], p[2]))
+end
+
+-- one step of a rocket that follows a jet at `at` flying with the speed `v`
+function C.Home(pos: Vector3, dir: Vector3, speed: number, at: Vector3, v: Vector3, dt: number): (Vector3, Vector3, number)
+	speed = if speed > C.HomingSpeed then math.max(C.HomingSpeed, speed - C.Accel * dt) else math.min(C.HomingSpeed, speed + C.Accel * dt)
+	local way = at + v * math.min((at - pos).Magnitude / speed, 1.5) - pos
+	if way.Magnitude > 1 then
+		dir = AimMath.Turn(dir, way.Unit, C.HomingTurn * dt)
+	end
+	return pos + dir * speed * dt, dir, speed
 end
 
 -- one step of flight, the same on the server and on clients
@@ -155,6 +170,74 @@ do
 	for i = 1, 2 do
 		P["AmmoShed" .. i], P["AmmoTruck" .. i] = K.Shed, K.Truck
 	end
+end
+
+-- fuel station (sixth group): 2-3 flashes, fire, long smoke
+do
+	local P = C.Points
+	local function tank(h, r, k)
+		return { Center = { 0, 0, h / 2 }, Damaged = { { r * 0.5, -r * 0.4, h, 1.2 * k }, { -r * 0.6, 0, h * 0.5, 0.8 * k } },
+			Destroyed = { { 0, 0, 6, 2 * k }, { r * 0.6, r * 0.3, 4, 1.4 * k }, { -r * 0.6, -r * 0.4, 4, 1.4 * k } },
+			Blast = { { 0, 0, h * 0.6, 2.4 * k }, { 0, 0, h + 8, 2.8 * k }, { r * 0.7, 0, h * 0.3, 1.8 * k } }, Steam = {} }
+	end
+	P.FuelLarge = tank(27, 30, 1.3)
+	P.FuelMed1, P.FuelMed2 = tank(35, 19, 1), tank(35, 19, 1)
+	P.FuelTall1, P.FuelTall2 = tank(45, 12, 0.9), tank(45, 12, 0.9)
+	P.FuelSphere = tank(33, 15, 1.1)
+	P.FuelPump = { Center = { 0, 0, 8 }, Damaged = { { -8, -4, 14, 0.8 } }, Destroyed = { { 0, 0, 5, 1.3 }, { 8, 4, 4, 1 } }, Blast = { { 0, 0, 10, 1.9 }, { 10, -8, 6, 1.3 } }, Steam = {} }
+	P.FuelRack = { Center = { 0, 0, 6 }, Damaged = { { 10, 0, 10, 0.9 } }, Destroyed = { { -10, 0, 4, 1.4 }, { 10, 0, 4, 1.4 } }, Blast = { { 0, 0, 8, 2.1 }, { -14, 0, 6, 1.5 }, { 14, 0, 6, 1.5 } }, Steam = {} }
+end
+
+-- small posts (seventh group)
+do
+	local P = C.Points
+	local K = {
+		R = { Center = { 0, 0, 30 }, Damaged = { { 0, 0, 60, 0.6 }, { -18, -18, 8, 0.6 } }, Destroyed = { { -18, -18, 4, 1 }, { 0, 0, 6, 0.8 } }, Blast = { { 0, 0, 60, 1.5 }, { 0, 0, 20, 1.3 }, { -18, -18, 6, 1.2 } }, Steam = {} },
+		B = { Center = { 0, 0, 6 }, Damaged = { { 10, -20, 6, 0.8 } }, Destroyed = { { 0, -10, 4, 1.4 }, { 10, 10, 6, 0.9 } }, Blast = { { 0, 0, 8, 2 }, { 0, -24, 4, 1.4 } }, Steam = {} },
+		S = { Center = { 0, 0, 6 }, Damaged = { { 0, 4, 9, 0.6 } }, Destroyed = { { 0, 0, 3, 1 } }, Blast = { { 0, 4, 10, 1.6 }, { 0, -6, 4, 1.2 } }, Steam = {} },
+		W = { Center = { 0, 0, 5 }, Damaged = { { -10, 0, 8, 0.8 } }, Destroyed = { { -8, 0, 3, 1.2 }, { 12, 0, 3, 1 } }, Blast = { { 0, 0, 6, 1.8 }, { 14, 0, 4, 1.2 } }, Steam = {} },
+		T = { Center = { 0, 0, 20 }, Damaged = { { 0, 0, 38, 0.5 } }, Destroyed = { { 2, -8, 3, 0.8 } }, Blast = { { 0, 0, 38, 1.3 }, { 0, 0, 10, 0.9 } }, Steam = {} },
+	}
+	for _, n in { "R1", "R2", "R3", "B1", "B2", "B3", "S1", "S2", "S3", "W1", "W2", "W3", "T1", "T2", "T3", "T4", "T5" } do
+		P["Post" .. n] = K[n:sub(1, 1)]
+	end
+end
+
+-- new port (eighth group)
+do
+	local P = C.Points
+	P.PortShip82 = { Center = { 0, 0, 14 }, Damaged = { { 0, -20, 26, 1.2 }, { 4, 30, 12, 0.9 } }, Destroyed = { { 0, -20, 10, 2 }, { 0, 20, 8, 1.6 }, { 0, 45, 6, 1.2 } },
+		Blast = { { 0, -20, 20, 2.6 }, { 0, 20, 12, 2.2 }, { 0, -45, 10, 1.8 }, { 0, 0, 34, 2 } }, Steam = {} }
+	local Crane = { Center = { 0, 0, 30 }, Damaged = { { 0, 0, 40, 0.9 } }, Destroyed = { { 0, 0, 6, 1.3 }, { 0, -30, 4, 1 } }, Blast = { { 0, 0, 40, 1.8 }, { 0, -40, 46, 1.4 }, { 0, 0, 10, 1.4 } }, Steam = {} }
+	local Cont = { Center = { 0, 0, 12 }, Damaged = { { -10, 10, 24, 0.8 } }, Destroyed = { { 0, 0, 6, 1.4 }, { 10, -20, 4, 1 } }, Blast = { { 0, 0, 16, 2 }, { 0, -22, 10, 1.4 }, { 0, 22, 10, 1.4 } }, Steam = {} }
+	local Store = { Center = { 10, -8, 12 }, Damaged = { { -30, -20, 20, 1 }, { 40, 0, 18, 0.8 } }, Destroyed = { { -30, -8, 6, 1.6 }, { 20, -8, 6, 1.5 }, { 60, -8, 5, 1.1 } }, Blast = { { 10, -8, 16, 2.4 }, { -40, -8, 12, 1.7 }, { 60, -8, 12, 1.7 } }, Steam = {} }
+	P.PortCrane1, P.PortCrane2 = Crane, Crane
+	P.PortCont1, P.PortCont2, P.PortCont3 = Cont, Cont, Cont
+	P.PortStoreB, P.PortStoreY = Store, Store
+end
+
+-- new coastal city (ninth group): one look per building kind, made on first use
+do
+	local City2Height = { EA = 196, EB = 140, EC = 133, ED = 112, EE = 124, EF = 62, EG = 74, EH = 55, EI = 42, EJ = 82, EK = 28, EL = 9, EM = 34, EN = 23, ES = 46, EW = 56, KA = 46, KC = 58, KD = 37, KE = 71, KF = 50, KG = 105, KH = 43, KI = 20, KJ = 24, KK = 15, KL = 20, KM = 16, KN = 5, KO = 21, KP = 44, KQ = 24, KR = 21, KS = 46, CM = 22, CA = 9, CG = 17 }
+	local made = {}
+	setmetatable(C.Points, {
+		__index = function(_, name)
+			if type(name) ~= "string" or name:sub(1, 4) ~= "City" then
+				return nil
+			end
+			local kind = name:sub(5, 6)
+			local h = City2Height[kind]
+			if not h then
+				return nil
+			end
+			if not made[kind] then
+				local s = math.clamp(h / 30, 0.6, 1.8)
+				made[kind] = { Center = { 0, 0, h / 2 }, Damaged = { { -6, -4, h * 0.7, 0.8 * s }, { 8, 4, h * 0.3, 0.6 * s } },
+					Destroyed = { { 0, 0, 5, 1.4 * s }, { -10, 4, 3, 1 * s } }, Blast = { { 0, 0, h * 0.5, 2 * s }, { 0, 0, h * 0.9, 1.4 * s }, { 10, 0, 6, 1.2 * s } }, Steam = {} }
+			end
+			return made[kind]
+		end,
+	})
 end
 
 return C

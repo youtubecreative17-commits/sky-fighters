@@ -176,7 +176,9 @@ RunService:BindToRenderStep("TargetHUD", Enum.RenderPriority.Camera.Value + 3, f
 		local left = (player:GetAttribute("Rockets") or 0) :: number
 		local flares = (player:GetAttribute("Flares") or 0) :: number
 		buttonWord.Text = `Ракета {left}`
-		rocketDots.Text = string.rep("●", left) .. string.rep("○", Config.MaxRockets - left)
+		local most = (player:GetAttribute("MaxRockets") or Config.MaxRockets) :: number
+		-- more than 8 dots do not fit in the row
+		rocketDots.Text = if most > 8 then `{left}/{most}` else string.rep("●", left) .. string.rep("○", most - left)
 		flareDots.Text = string.rep("●", flares) .. string.rep("○", CombatConfig.FlareCharges - flares)
 		rocketDots.TextColor3 = if left > 0 then GOLD else RED
 		flareDots.TextColor3 = if flares > 0 then GOLD else RED
