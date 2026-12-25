@@ -1,0 +1,66 @@
+"""A-10: geo.py -> Blender meshes, UV, model.blend.   python3 build.py <out dir>"""
+import bpy, sys, os, math
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import geo
+import numpy as np
+OUT = sys.argv[1]
+K = 1.745      # studs in a metre, the same as on the A-10
+MID = 8.1      # metres from the muzzle to the middle
+LIFT = .0      # the wheels stand as deep below the middle as on the F-16
+PAINT = {'Body'} | {n + e for n in ('FlapIn', 'FlapOut', 'Aileron', 'Stab', 'Rudder', 'Nacelle', 'DoorNose', 'DoorMain') for e in 'LR'}
+
+bpy.ops.wm.read_factory_settings(use_empty=True)
+P = geo.build()
+to = lambda p: (p[0] * K, (MID - p[1]) * K, (p[2] + LIFT) * K)
+objs = {}
+for name, p in P.items():
+    me = bpy.data.meshes.new(name)
+    piv = to(p.pivot)
+    me.from_pydata([tuple(a - b for a, b in zip(to(v), piv)) for v in p.v], [], [q[::-1] for q in p.f])
+    at = me.attributes.new('paint', 'INT', 'FACE')
+    at.data.foreach_set('value', p.m)
+    me.validate()
+    ob = bpy.data.objects.new(name, me)
+    ob.location = piv
+    bpy.context.collection.objects.link(ob)
+    objs[name] = ob
+    bpy.context.view_layer.objects.active = ob
+    bpy.ops.object.select_all(action='DESELECT')
+    ob.select_set(True)
+    bpy.ops.object.mode_set(mode='EDIT')
+    bpy.ops.mesh.select_all(action='SELECT')
+    bpy.ops.mesh.remove_doubles(threshold=.0006)
+    bpy.ops.mesh.dissolve_degenerate(threshold=.0004)
+    if name not in ('Glass', 'GearWells', 'Cockpit'):
+        bpy.ops.mesh.normals_make_consistent(inside=False)
+    bpy.ops.mesh.quads_convert_to_tris(quad_method='SHORTEST_DIAGONAL')
+    bpy.ops.object.mode_set(mode='OBJECT')
+    me.polygons.foreach_set('use_smooth', [True] * len(me.polygons))
+    me.set_sharp_from_angle(angle=math.radians(40))
+# one UV map for everything that is painted, one for the rest
+for key, names in (('Paint', PAINT), ('Detail', set(P) - PAINT - {'Glass'})):
+    bpy.ops.object.select_all(action='DESELECT')
+    for n in names:
+        objs[n].select_set(True)
+        objs[n].data.uv_layers.new(name='UV')
+    bpy.context.view_layer.objects.active = objs[sorted(names)[0]]
+    bpy.ops.object.mode_set(mode='EDIT')
+    bpy.ops.mesh.select_all(action='SELECT')
+    bpy.ops.uv.smart_project(angle_limit=math.radians(58), island_margin=.0015, area_weight=.3, correct_aspect=False, scale_to_bounds=False)
+    if key == 'Detail':
+        # small parts that are seen from close by get more of the picture
+        pass
+    bpy.ops.uv.select_all(action='SELECT')
+    bpy.ops.uv.pack_islands(rotate=True, margin=.002, shape_method='CONCAVE')
+    bpy.ops.object.mode_set(mode='OBJECT')
+    m = bpy.data.materials.new(key)
+    for n in names:
+        objs[n].data.materials.append(m)
+objs['Glass'].data.materials.append(bpy.data.materials.new('Glass'))
+tot = 0
+for n, o in objs.items():
+    t = len(o.data.polygons)
+    tot += t
+    print(f'{n:12s} tris {t:5d}  size', [round(d, 2) for d in o.dimensions])
+print('ALL', tot)
+bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, 'model.blend'))

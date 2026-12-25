@@ -12,7 +12,7 @@ export type Item = {
 	Only: string?, -- only for this plane (PlaneConfig); its pictures are there
 }
 
-local SKINS, TRAILS, SETS = "rbxassetid://111682460854004", "rbxassetid://102780590303115", "rbxassetid://97991766888012"
+local SKINS, TRAILS, SETS = "rbxassetid://111682460854004", "rbxassetid://102780590303115", "rbxassetid://76474472964853"
 local rgb = Color3.fromRGB
 ShopCatalog.Discount = 0.25 -- bundles
 
@@ -71,6 +71,7 @@ ShopCatalog.Tabs = {
 	{
 		Id = "Plane", Title = "Самолёты", Items = {
 			{ Id = "plane_f16", Slot = "Plane", Title = "F-16", Text = "Лёгкий истребитель с одним мотором", Price = 40000, Image = "" },
+			{ Id = "plane_a10", Slot = "Plane", Title = "A-10", Text = "Штурмовик с большой пушкой", Price = 40000, Image = "" }, -- the price is not chosen yet
 		},
 	},
 	{ Id = "Up", Title = "Улучшения", Items = {} },

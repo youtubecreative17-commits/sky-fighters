@@ -5,6 +5,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -13,6 +14,7 @@ local Upgrades = require(Shared:WaitForChild("UpgradeConfig"))
 local Catalog = require(Shared:WaitForChild("ShopCatalog"))
 local Room = require(Shared:WaitForChild("HangarRoom"))
 local Planes = require(Shared:WaitForChild("PlaneConfig"))
+local Facts = require(Shared:WaitForChild("PlaneFacts"))
 local SwapJet = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("SwapJet") :: RemoteEvent
 local ShopBuy = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("ShopBuy") :: RemoteFunction
 local make = Ui.Make
@@ -36,8 +38,8 @@ end
 local PLANES: { Plane } = {
 	real("F18"),
 	real("F16"),
+	real("A10"),
 	{ Model = "Shape_F22", Title = "Скоро", Text = "Новый самолёт", Soon = true },
-	{ Model = "Shape_A10", Title = "Скоро", Text = "Новый самолёт", Soon = true },
 	{ Model = "Shape_SU27", Title = "Скоро", Text = "Новый самолёт", Soon = true },
 	{ Model = "Shape_EF", Title = "Скоро", Text = "Новый самолёт", Soon = true },
 }
@@ -121,11 +123,29 @@ end
 -- ===== first view =====
 local planeName = text(shopView, { Name = "Plane", TextSize = 58, Position = UDim2.fromOffset(22, 108), Size = UDim2.fromOffset(260, 62) })
 local planeText = text(shopView, { Name = "About", TextSize = 17, TextColor3 = SAND, Position = UDim2.fromOffset(24, 170), Size = UDim2.fromOffset(240, 22) })
-local facts = make("Frame", { Name = "Facts", BackgroundTransparency = 1, Position = UDim2.fromOffset(24, 204), Size = UDim2.fromOffset(200, 100) }, shopView)
-local factValues: { TextLabel } = {}
-for i, word in { "Ракеты", "Бомбы", "Прочность", "Улучшения" } do
-	text(facts, { Text = word, TextSize = 16, TextColor3 = SAND, Position = UDim2.fromOffset(0, (i - 1) * 23), Size = UDim2.fromOffset(100, 22) })
-	factValues[i] = text(facts, { Text = "", TextSize = 17, Position = UDim2.fromOffset(104, (i - 1) * 23), Size = UDim2.fromOffset(96, 22) })
+local facts = make("Frame", { Name = "Facts", BackgroundTransparency = 1, Position = UDim2.fromOffset(24, 200), Size = UDim2.fromOffset(250, 144) }, shopView)
+-- one characteristic: the word, a bar and the exact number; the bars run to the new plane
+local factRows: { { word: TextLabel, bar: Frame, value: TextLabel } } = {}
+local function showFacts(list: { Facts.Fact })
+	for i, fact in list do
+		local row = factRows[i]
+		if not row then
+			local y = (i - 1) * 24
+			local back = make("Frame", { Name = "Back", BackgroundColor3 = WHITE, BackgroundTransparency = 0.78, BorderSizePixel = 0, Position = UDim2.fromOffset(94, y + 8), Size = UDim2.fromOffset(68, 7) }, facts)
+			Ui.Round(back)
+			row = {
+				word = text(facts, { TextSize = 16, TextColor3 = SAND, Position = UDim2.fromOffset(0, y), Size = UDim2.fromOffset(92, 22) }),
+				bar = make("Frame", { Name = "Bar", BackgroundColor3 = ORANGE, BorderSizePixel = 0, Size = UDim2.fromScale(0, 1) }, back),
+				value = text(facts, { TextSize = 17, Position = UDim2.fromOffset(170, y), Size = UDim2.fromOffset(78, 22) }),
+			}
+			Ui.Round(row.bar)
+			factRows[i] = row
+		end
+		row.word.Text = fact.Word
+		row.value.Text = if fact.Value == 0 and fact.Suffix == "" then "Нет" else Ui.Spaced(fact.Value) .. fact.Suffix
+		row.bar.Visible = fact.Value > 0
+		TweenService:Create(row.bar, TweenInfo.new(0.3, Enum.EasingStyle.Quad), { Size = UDim2.fromScale(math.clamp(fact.Value / fact.Full, 0, 1), 1) }):Play()
+	end
 end
 local go = bigButton(shopView, "Go", 212, 52, 23)
 local offers = make("Frame", { Name = "Offers", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -246, 1, -20), Size = UDim2.fromOffset(168, 40) }, shopView)
@@ -153,10 +173,7 @@ local function showPlane()
 	planeText.Text, planeText.TextColor3 = planeNote or plane.Text, if planeNote then planeNoteColor else SAND
 	facts.Visible = not plane.Soon
 	if jets[selected] and not plane.Soon then
-		for i, name in { "Rockets", "Bombs", "Health" } do
-			local value = jets[selected]:GetAttribute(name) or 0
-			factValues[i].Text = if value == 0 then "Нет" else tostring(value)
-		end
+		showFacts(Facts.Of(jets[selected], player))
 	end
 	if buying then
 		paintButton(go, "Подожди...", false)
@@ -234,9 +251,17 @@ end
 local function kindNow(): Planes.Plane
 	return PLANES[selected].Kind or Planes.Planes[Planes.First]
 end
--- some skins are made for one plane only
+-- a skin must be painted for this plane, a bundle needs a skin that fits
 local function fits(thing: Catalog.Item): boolean
-	return thing.Only == nil or thing.Only == kindNow().Id
+	if thing.Slot == "Skin" then
+		return kindNow().Skins[thing.Id] ~= nil
+	end
+	for _, id in thing.Parts or {} do
+		if not fits(Catalog.Items[id]) then
+			return false
+		end
+	end
+	return true
 end
 local function worn(thing: Catalog.Item): boolean
 	for _, id in thing.Parts or { thing.Id } do
@@ -423,11 +448,6 @@ end
 function refresh()
 	local have = coins()
 	purseText.Text = Ui.Spaced(have)
-	local levels = 0
-	for _, u in Upgrades.List do
-		levels += Upgrades.Level(player, u.Id)
-	end
-	factValues[4].Text = `{levels} из {LEVELS * #Upgrades.List}`
 	if not editing then
 		showPlane()
 	end
@@ -491,7 +511,11 @@ function refresh()
 		end
 	else
 		title.Text = ""
-		say(groups[current].Ask)
+		local any = current == "Up"
+		for _, thing in groups[current].Items do
+			any = any or fits(thing)
+		end
+		say(if any then groups[current].Ask else "Для этого самолёта пока нет, появится позже")
 	end
 	buy.Visible = item ~= nil or upgrade ~= nil
 	tryOn()
@@ -566,7 +590,7 @@ end)
 -- ===== the camera =====
 -- turn (degrees, 0 = from the entrance), up, distance, along = the middle of the view, studs to the nose
 type View = { turn: number, up: number, far: number, along: number, high: number, fov: number }
-local SHOP: View = { turn = -8, up = 6, far = 54, along = 0, high = 5, fov = 32 }
+local SHOP: View = { turn = -8, up = 6, far = 54, along = 4, high = 5, fov = 32 }
 local VIEWS: { [string]: View } = {
 	Skin = { turn = 6, up = 10, far = 64, along = 0, high = 2.2, fov = 27 },
 	Sticker = { turn = -2, up = 8, far = 55, along = 3, high = 2.2, fov = 27 },
