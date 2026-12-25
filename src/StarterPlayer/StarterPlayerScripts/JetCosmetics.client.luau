@@ -169,8 +169,10 @@ local function paint(state: Dressed, part: BasePart, look: SurfaceAppearance)
 end
 
 -- The pictures of a skin are big: they are downloaded while the hangar is open, by a tiny part inside the
--- jet for each skin. Until they are here the jet keeps its look (not longer than PATIENCE seconds).
-local PATIENCE = 15
+-- jet for each skin. Until they are here the jet keeps its look, but not longer than PATIENCE seconds.
+-- Roblox packs the pictures of a ready skin into one, then the state of the colour picture stays None:
+-- nobody can tell when the pack is here, so the wait is short.
+local PATIENCE, PACKED = 15, 1.5
 local function warm(jet: PVInstance, plane: Planes.Plane)
 	if jet:FindFirstChild("Warm") then
 		return
@@ -218,7 +220,9 @@ local function dress(jet: Instance, visual: Instance, owner: Player)
 		if state.wish ~= key then
 			state.wish, state.since = key, os.clock()
 		end
-		if ContentProvider:GetAssetFetchStatus(picture) ~= Enum.AssetFetchStatus.Success and os.clock() - state.since < PATIENCE then
+		local status = ContentProvider:GetAssetFetchStatus(picture)
+		local longest = if status == Enum.AssetFetchStatus.None then PACKED else PATIENCE
+		if status ~= Enum.AssetFetchStatus.Success and os.clock() - state.since < longest then
 			return
 		end
 	end
@@ -276,7 +280,7 @@ local function dress(jet: Instance, visual: Instance, owner: Player)
 			part.Color = mark or part.Color
 		elseif wear.Canopy and part.Name == "Glass" then
 			change(part).Color = GOLD_GLASS
-			part.Material, part.Reflectance = Enum.Material.SmoothPlastic, 0.35
+			part.Material, part.Reflectance, part.Transparency = Enum.Material.SmoothPlastic, 0.2, 0.3
 		end
 	end
 	for name, color in if skin and skin.Glow then skin.Glow else {} do

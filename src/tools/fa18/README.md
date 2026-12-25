@@ -14,3 +14,7 @@ shadows, `paint.py` paint, `render.py` pictures.
 - After `ModuleNotFoundError: <dynamic>` delete `__pycache__` here and in `../f16` (old numba cache).
 
 - `lite.py` makes the jet that only stands (17 at the airfield, 23 on the carrier): 3 pieces, 14400 triangles, the same pictures.
+
+In Studio:
+- The glass comes out with its faces inwards: set `DoubleSided` on every `Glass` (transparency 0.6 then looks like 0.45 before).
+- A parked jet collides with the wings of a jet on the catapult: keep 28 studs free along every catapult of `JetService.CATAPULTS`.
