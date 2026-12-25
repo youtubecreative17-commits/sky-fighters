@@ -205,7 +205,7 @@ class Jet(Sheet):
         c[m] = mix(c[m], col(color), q * k * wear)
         return c
 
-    def signs(self, c, ink, light, number='27', bird=None, band=None, big=.9):
+    def signs(self, c, ink, light, number='27', bird='no', band=None, big=.9):
         x, s, z = self.x, self.s, self.z
         right = self.nx > 0
         def on_side(sc, zc, w, img, color, where, k=1.0):
@@ -310,7 +310,7 @@ def skin(J, name):
     elif name == 'blackout':
         a, = J.blobs((.52,), sh=5)
         c = mix(solid('26282c'), col('1c1e21'), a); c = mix(c, col('17181a'), nose * 1.)
-        ink, light, args, fin = '6b7076', '3a3e43', dict(bird='8a9097', big=.85), dict(metal='6f7378', lines=.75, wear=.8)
+        ink, light, args, fin = '6b7076', '3a3e43', dict(big=.85), dict(metal='6f7378', lines=.75, wear=.8)
     elif name == 'crimson':
         f = J.fbm(.95, 4, 3); g = J.fbm(1.0, 4, 20)
         c = mix(solid('23262b'), col('15171b'), step(.45, .6, f)); c = mix(c, col('6e1018'), step(.585, .62, g) * .85)
@@ -328,7 +328,7 @@ def skin(J, name):
         g = np.maximum(np.abs((x / .55) % 1 - .5), np.abs((s / .55) % 1 - .5))
         c = mix(c, col('a33fd0'), step(.462, .485, g) * ((J.wing | J.stab) & (J.nz > .3)) * .7)
         c = mix(c, col('1fb9c0'), (J.fus & J.up & (ax < .17) & (s > 6.4)) * .85)
-        ink, light, args, fin = 'e9c8ff', '2a0c45', dict(bird='22e6e0', band='ff3bd0'), dict(wear=.55, metal='a080c0')
+        ink, light, args, fin = 'e9c8ff', '2a0c45', dict(band='ff3bd0'), dict(wear=.55, metal='a080c0')
     elif name == 'tiger':
         w1 = J.fbm(.8, 3); t = np.sin((s * 1.0 + (ax + np.abs(z) * .9) * .55) * 5.2 + w1 * 9 + np.sign(x) * .6); tp = J.fbm(1.6, 3, 9)
         c = mix(solid('d9791c'), col('f0b545'), step(.35, .75, J.fbm(.7, 3, 4))); c = mix(c, col('c25a12'), (J.wing | J.stab) * step(1.5, 4.5, ax) * .6)

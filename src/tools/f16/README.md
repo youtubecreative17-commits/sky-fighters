@@ -14,3 +14,7 @@ Needs `bpy`, `numba`, `pillow`. Finished files: `/mnt/project-files/f16`.
 - The origin of a moving piece is its hinge. Flaperons and tails turn around the x axis, the rudder around its own slanted edge, the nozzle gets narrower by its size (0.86-1).
 - `Glow_*` lies only on the fixed airframe; on the moving pieces the lines are painted.
 - Doors have no closed position: hide them with the gear, the closed doors are painted on the belly.
+- `patches.py` makes the places for emblems and stickers and the falcon on the fin (`SF_F16_patches.glb`). `cards.py` renders the small shop pictures.
+
+In the game: `Shared.PlaneConfig` (list of planes), `JetParts` (gear, surfaces, nozzle, used rockets), `JetCosmetics` (skins), `Hangar` (buying and choosing).
+Studio turns an imported glb by 180 degrees around y. Flaperons and tails use the Plastic material: SmoothPlastic flashes white in the sun on flat pieces.
