@@ -250,11 +250,13 @@ local function dress(jet: Instance, visual: Instance, owner: Player)
 	state.folder = folder
 	local function add(name: string): MeshPart
 		local piece = (shelf:WaitForChild(name) :: MeshPart):Clone()
-		piece.CFrame = middle * (piece:GetAttribute("Offset") :: CFrame)
+		local on = piece:GetAttribute("On") -- the moving piece it turns with, then Offset is measured from that
+		local base = if typeof(on) == "string" then visual:FindFirstChild(on) :: BasePart? else nil
+		piece.CFrame = (if base then base.CFrame else middle) * (piece:GetAttribute("Offset") :: CFrame)
 		piece.Anchored = main.Anchored
 		if not main.Anchored then
 			local weld = Instance.new("WeldConstraint")
-			weld.Part0, weld.Part1 = main, piece
+			weld.Part0, weld.Part1 = base or main, piece
 			weld.Parent = piece
 		end
 		piece.Parent = folder
@@ -288,8 +290,12 @@ local function dress(jet: Instance, visual: Instance, owner: Player)
 	end
 	-- a little transparent: only then the clear places of the picture are clear
 	if wear.Emblem then
-		local piece = add("Emblem")
-		piece.TextureID, piece.Transparency = wear.Emblem.Image, 0.02
+		for _, name in { "Emblem", "EmblemL" } do -- a plane whose whole fins turn has one for each fin
+			if name == "Emblem" or shelf:FindFirstChild(name) then
+				local piece = add(name)
+				piece.TextureID, piece.Transparency = wear.Emblem.Image, 0.02
+			end
+		end
 	end
 	if wear.Sticker then
 		for _, side in { "StickerA", "StickerB" } do

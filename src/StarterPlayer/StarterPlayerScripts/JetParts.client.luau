@@ -1,7 +1,8 @@
 --!strict
 -- Moving parts of the planes (attribute "Plane" on the jet): the control surfaces follow the turning
 -- of the jet, the landing gear folds, the nozzles get narrower, fans and the gun turn, a fired rocket or
--- a dropped bomb is gone. A piece moves around the axes of its Motor6D "Hinge": X = up and down.
+-- a dropped bomb is gone, the doors of the weapon bays open for a launch. A piece moves around the axes of its Motor6D "Hinge": X = up and down,
+-- Z = along the jet (doors of the bays).
 -- Every client moves the parts for itself, nothing is sent.
 local ContentProvider = game:GetService("ContentProvider")
 local Players = game:GetService("Players")
@@ -20,13 +21,27 @@ type Kind = {
 	Legs: { [string]: number }, -- the folded legs: minus = the leg goes back, plus = forward
 	Elevators: boolean?, -- Stab* are only the back edge of the tail: they do not help to roll
 	Smoke: boolean?, -- no afterburner: at full power light smoke instead of the flame
+	Fins: number?, -- the whole fins turn, by this much of what a rudder does
+	Bays: { [string]: { string } }?, -- rocket or bomb inside the jet -> the doors that open for it
 }
 local KINDS: { [string]: Kind } = {
 	F16 = { Legs = { GearNose = -rad(96), GearMainL = rad(88), GearMainR = rad(88) } },
 	F18 = { Legs = { GearNose = -rad(96), GearMainL = -rad(88), GearMainR = -rad(88) } },
 	-- its main wheels have no attribute Wheels: half of them stays outside in flight, as on the real jet
 	A10 = { Legs = { GearNose = rad(96), GearMainL = rad(98), GearMainR = rad(98) }, Elevators = true, Smoke = true },
+	-- 11 rockets, but only 4 have a place in the bays: the free place is filled again behind closed doors
+	SU57 = {
+		Legs = { GearNose = -rad(96), GearMainL = rad(92), GearMainR = rad(92) },
+		Fins = 0.45,
+		Bays = {
+			Rocket1 = { "Bay1L", "Bay1R" }, Rocket2 = { "Bay1L", "Bay1R" }, Rocket3 = { "BaySideL" }, Rocket4 = { "BaySideR" },
+			Bomb1 = { "Bay2L", "Bay2R" }, Bomb2 = { "Bay2L", "Bay2R" },
+		},
+	},
 }
+-- how far each door of a bay opens, around the axis along the jet
+local DOORS: { [string]: number } = { Bay1L = -rad(92), Bay1R = rad(92), Bay2L = -rad(92), Bay2R = rad(92), BaySideL = -rad(105), BaySideR = rad(105) }
+local DOOR_OPEN, DOOR_HOLD, DOOR_CLOSE = 0.16, 0.8, 0.55 -- seconds
 local SPIN = 350 -- studs; fans and guns farther than this do not turn
 
 type State = {
@@ -35,6 +50,7 @@ type State = {
 	kind: Kind, wheels: { BasePart }, load: { [string]: { BasePart } }, left: { [string]: number }, -- load: Rockets, Bombs
 	nozzles: { [BasePart]: Vector3 }, narrow: number, -- the whole size of each nozzle
 	spinning: { [string]: number }, gun: number, smoke: { ParticleEmitter }, -- spinning: the angle of Fan* and Gun; gun: how fast it turns, 0..1
+	doors: { [string]: number }, wide: { [string]: number }, inside: BasePart?, -- doors: seconds each stays open; wide: 0..1; inside: the piece "Bays"
 	pitch: number, roll: number, yaw: number, gear: number, shown: boolean?,
 }
 local states: { [Model]: State } = {}
@@ -66,7 +82,7 @@ local function make(jet: Model): State?
 	local s: State = {
 		jet = jet, root = root, owner = if typeof(id) == "number" then Players:GetPlayerByUserId(id) else nil, own = jet.Name == mine,
 		hinges = {}, now = {}, kind = kind, wheels = {}, load = { Rockets = {}, Bombs = {} }, left = {}, nozzles = {}, narrow = 1,
-		spinning = {}, gun = 0, smoke = {},
+		spinning = {}, gun = 0, smoke = {}, doors = {}, wide = {}, inside = visual:FindFirstChild("Bays") :: BasePart?,
 		pitch = 0, roll = 0, yaw = 0, gear = if jet.Parent and jet.Parent.Name == "ParkedJets" then 1 else 0, shown = nil,
 	}
 	for _, p in visual:GetChildren() do
@@ -97,11 +113,60 @@ local function make(jet: Model): State?
 	return s
 end
 
-local function turn(s: State, name: string, angle: number, aroundY: boolean?)
+local function turn(s: State, name: string, angle: number, axis: Vector3?)
 	local hinge = s.hinges[name]
 	if hinge and math.abs((s.now[name] or 0) - angle) > 0.004 then
 		s.now[name] = angle
-		hinge.Transform = if aroundY then CFrame.Angles(0, angle, 0) else CFrame.Angles(angle, 0, 0)
+		hinge.Transform = CFrame.fromAxisAngle(axis or Vector3.xAxis, angle)
+	end
+end
+
+-- Weapons inside the jet. The piece that left goes at once, its doors open and close again. While they
+-- are closed nothing inside is drawn; then the next rocket stands in the free place, if there is one.
+local function bays(s: State, places: { [string]: { string } }, dt: number)
+	for kind, list in s.load do
+		local left = if s.owner then s.owner:GetAttribute(kind) else nil
+		local count = if typeof(left) == "number" then left else #list
+		local before = s.left[kind]
+		s.left[kind] = count
+		if before and count < before and #list > 0 and before - count <= #list then -- more at once = a new jet, not a launch
+			for number = count + 1, before do
+				local p = list[(number - 1) % #list + 1]
+				p:SetAttribute("Gone", true)
+				for _, name in places[p.Name] or {} do
+					s.doors[name] = DOOR_OPEN + DOOR_HOLD
+				end
+			end
+		end
+	end
+	local any = false
+	for name, open in DOORS do
+		local time, wide = s.doors[name] or 0, s.wide[name] or 0
+		if time > 0 or wide > 0 then
+			any = true
+			s.doors[name] = math.max(0, time - dt)
+			wide = math.clamp(wide + (if time > 0 then dt / DOOR_OPEN else -dt / DOOR_CLOSE), 0, 1)
+			s.wide[name] = wide
+			turn(s, name, open * wide * wide * (3 - 2 * wide), Vector3.zAxis)
+		end
+	end
+	if s.inside and s.inside.Transparency ~= (if any then 0 else 1) then
+		s.inside.Transparency = if any then 0 else 1
+	end
+	for kind, list in s.load do
+		for i, p in list do
+			local seen = false
+			for _, name in places[p.Name] or {} do
+				seen = seen or (s.wide[name] or 0) > 0 or (s.doors[name] or 0) > 0
+			end
+			if not seen and p:GetAttribute("Gone") then
+				p:SetAttribute("Gone", nil)
+			end
+			local shown = seen and not p:GetAttribute("Gone") and i <= s.left[kind]
+			if p.Transparency ~= (if shown then 0 else 1) then
+				p.Transparency = if shown then 0 else 1
+			end
+		end
 	end
 end
 
@@ -131,7 +196,10 @@ local function move(s: State, dt: number)
 	end
 
 	-- the rockets and bombs that are left
-	for kind, list in s.load do
+	if s.kind.Bays then
+		bays(s, s.kind.Bays, dt)
+	end
+	for kind, list in if s.kind.Bays then {} else s.load do
 		local left = if s.owner then s.owner:GetAttribute(kind) else nil
 		local count = if typeof(left) == "number" then left else #list
 		if s.left[kind] ~= count then
@@ -185,8 +253,11 @@ local function move(s: State, dt: number)
 	turn(s, "AileronL", low - roll)
 	turn(s, "AileronR", low + roll)
 	for _, name in { "Rudder", "RudderL", "RudderR" } do
-		turn(s, name, -s.yaw * 0.4, true)
+		turn(s, name, -s.yaw * 0.4 * (s.kind.Fins or 1), Vector3.yAxis)
 	end
+	local nose = -math.max(0, s.pitch) * 0.3 - droop * 0.5 -- the front edge goes down, against the wind
+	turn(s, "LevconL", nose)
+	turn(s, "LevconR", nose)
 
 	local want = 0.9
 	if burner then

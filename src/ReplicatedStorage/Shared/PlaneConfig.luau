@@ -73,6 +73,18 @@ PlaneConfig.Planes = {
 		Cards = { plane_a10 = 0, canopy_gold = 1 },
 		EmblemText = "На двигателях с двух сторон",
 	},
+	SU57 = {
+		Id = "SU57", Item = "plane_su57", Title = "Су-57", Text = "Ракеты спрятаны внутри", Template = "JetTemplate_SU57", Model = "SU57",
+		Nozzles = { Vector3.new(-2.62, 0.24, 13.6), Vector3.new(2.62, 0.24, 13.6) },
+		Pins = {
+			Sticker = Vector3.new(-1.1, 0.4, -14), Skin = Vector3.new(-8, 0.5, 2), Canopy = Vector3.new(0, 2.4, -10.5),
+			Emblem = Vector3.new(-4.6, 2.4, 9.3), Trail = Vector3.new(-2.7, 0.3, 13),
+		},
+		Skins = {}, -- none yet: the hangar says so
+		CardImage = "", -- cards.png, not uploaded yet
+		Cards = { plane_su57 = 0, canopy_gold = 1 },
+		EmblemText = "На килях с двух сторон",
+	},
 } :: { [string]: Plane }
 
 function PlaneConfig.Of(player: Player): Plane

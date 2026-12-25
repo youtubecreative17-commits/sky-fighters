@@ -16,3 +16,12 @@ The same way as the F/A-18 (`../fa18`, its tools and those of `../f16` are used 
   them are left out; the door is the same surface as a thin shell (`curved`), so the closed belly is smooth.
 - Real load for this picture: 2 long rockets in front, 2 bombs behind, 1 short rocket in each side bay. The game counts 11 rockets and 2 bombs.
 - The skins of the shop are not made yet, only `grey`.
+
+For the game:
+
+    python3 patches.py OUT; python3 cards.py OUT; python3 places.py OUT
+
+- `patches.py`: `Emblem` (right fin) and `EmblemL` (left fin) turn with the fins: in Studio they get the attribute `On` = "RudderR" / "RudderL" and an `Offset` measured from that fin.
+- `places.py` -> `places.json`: attributes `Rail1..11`, `Pylon1..2` and the axes of the slanted hinges (flaperons, ailerons, levcons, fins).
+- `JetParts.client.luau`, `KINDS.SU57`: the doors open when the number of rockets or bombs goes down. Rocket n stands in place (n - 1) % 4 + 1.
+  While the doors are closed, `Bays`, rockets and bombs are not drawn.
