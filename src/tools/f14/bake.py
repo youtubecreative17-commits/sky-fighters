@@ -6,7 +6,7 @@ from PIL import Image, ImageDraw, ImageFilter
 sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'f16'))
 from fill import fill
 OUT, KEY, S = sys.argv[1], sys.argv[2], int(sys.argv[3])
-K, MID, LIFT = 1.745, 10.3, .50
+K, MID, LIFT = 1.745, 10.0, .50
 bpy.ops.wm.open_mainfile(filepath=OUT + '/model.blend')
 sc = bpy.context.scene
 obs = sorted([o for o in bpy.data.objects if o.data.materials and o.data.materials[0].name == KEY], key=lambda o: o.name)

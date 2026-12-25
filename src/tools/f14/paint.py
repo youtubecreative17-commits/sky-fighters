@@ -11,9 +11,13 @@ p16 = p18.p16
 Sheet, col, mix, step, H = p16.Sheet, p16.col, p16.mix, p16.step, p16.H
 OUT = sys.argv[1]
 EX, EZ = geo.EX, geo.EZ
-NOSE = p18.NOSE = 2.32
-FR = (2.32, 2.95, 3.55, 4.70, 5.75, 6.70, 7.55, 8.45, 9.35, 10.3, 11.3, 12.3, 13.3, 14.3, 15.3, 16.0)
+NOSE = p18.NOSE = 1.69
+FR = (1.69, 2.32, 2.95, 3.55, 4.70, 5.75, 6.70, 7.55, 8.45, 9.35, 10.3, 11.3, 12.3, 13.3, 14.3, 15.3, 16.0)
 RIBS = (4.30, 5.50, 6.75, 7.95)
+# Joints, hatches and signs of the fuselage are written in the length of the first draft of the jet; these pairs (real, first draft)
+# move them to the right place. self.s0 is always the real length.
+FRONT = ((0, 0), (2.48, 3.35), (8.2, 9.07))
+BACK = ((5.7, 7.0), (8.2, 8.99), (10.23, 10.6), (16.3, 16.55), (18.0, 17.75))
 
 
 class Jet(p18.Jet):
@@ -21,20 +25,22 @@ class Jet(p18.Jet):
 
     def __init__(self):
         Sheet.__init__(self, 'Paint')
-        x, s, z = self.x, self.s, self.z; ax = self.ax = np.abs(x)
+        x, s, z = self.x, self.s, self.z; ax = self.ax = np.abs(x); self.s0 = s
         body = self.of('Body')
         self.stab, self.flap, self.rud, self.tank, self.door = self.of('Stab'), self.of('Flaperon'), self.of('Rudder'), np.zeros(len(x), bool), self.of('Door')
         sn, cs = math.sin(geo.CANT), math.cos(geo.CANT)
         self.h = (ax - geo.FX) * sn + (z - geo.FZ) * cs             # height along the slanted fin
         t = (ax - geo.FX) * cs - (z - geo.FZ) * sn
-        self.fin = self.rud | (body & (np.abs(t) < .085) & (self.h > .13) & (s > 13.6) & (np.abs(self.nx) > .4))
-        self.pyl = body & (s > 8.3) & (s < 11.1) & (ax > 2.5) & (((np.abs(self.nx) > .75) & (z < -.12)) | (z < -.30))
+        self.fin = self.rud | (body & (np.abs(t) < .085) & (self.h > .16) & (s > 14.2) & (np.abs(self.nx) > .4))
+        self.pyl = body & (s > 7.9) & (s < 10.65) & (ax > 2.5) & (((np.abs(self.nx) > .75) & (z < -.12)) | (z < -.30))
         self.wing = self.flap | self.of('Wing')
-        self.ventral = body & (z < -1.02) & (s > 13.6) & (s < 16.4) & (ax > 1.5) & (np.abs(self.nx) > .8)
+        self.ventral = body & (z < -1.18) & (s > 12.95) & (s < 16.0) & (ax > 1.55) & (np.abs(self.nx) > .8)
         self.fus = body & ~self.fin & ~self.pyl & ~self.ventral
-        self.eng = self.fus & (s > 7.0) & (z < -.10) & (ax > .72) & (ax < 2.2)          # the boxes of the engines
+        self.eng = self.fus & (s > 5.7) & (z < -.10) & (ax > .72) & (ax < 2.2)          # the boxes of the engines
         self.up = self.nz > .35; self.down = self.nz < -.35; self.side = np.abs(self.nx) > .45
         self.intake = self.pm == 1; self.steel = self.pm == 3
+        old = np.where((s < 8.2) & (ax < .715), np.interp(s, *zip(*FRONT)), np.interp(s, *zip(*BACK)))
+        self.s = np.where(self.fus | self.pyl | self.ventral, old, s).astype(np.float32)
         self.lines()
 
     def lines(self):
@@ -79,10 +85,10 @@ class Jet(p18.Jet):
         add(ax - .76, U & (s > 7.05) & (s < 16.5) & (z > -.1), 1, s)
         add(ax - 1.42, U & (s > 7.05) & (s < 13.4), 1, s)
         add(ax - 1.98, U & (s > 7.4) & (s < 13.0), 1, s)
-        gl = (ax - (2.0 + (s - 7) / 2.475)) * .927
-        for up in (U, B): add(gl + .17, up & (s > 7.1) & (s < 10.0) & (ax > 1.6), .95, s)
+        s0 = self.s0; gl = (ax - (1.8 + (s0 - 6.14) / 2.475)) * .927
+        for up in (U, B): add(gl + .17, up & (s0 > 6.25) & (s0 < 9.6) & (ax > 1.4), .95, s)
         add(s - 10.95 - .55 * (ax - 2.0), U & (ax > 1.98) & (ax < 3.3), .9, ax)
-        add(np.hypot(ax - geo.PX, s - geo.PS) - .30, (U | B) & (ax > 2.2), .8)       # cover of the pivot
+        add(np.hypot(ax - geo.PX, s0 - geo.PS) - .30, (U | B) & (ax > 2.2), .8)       # cover of the pivot
         # engine boxes
         add(z + .34, X & (s < 16.5), 1, s); add(z + .86, X & (s > 7.9) & (s < 16.5), 1, s)
         add(ax - 1.12, B & self.eng & (s > 8.3), 1, s); add(ax - 1.68, B & self.eng & (s > 8.3), 1, s)
@@ -97,15 +103,15 @@ class Jet(p18.Jet):
         for q in (5.35, 7.2): add(ax - q, self.flap & W, .8, s)
         add(ax - 9.35, W, .9, s)
         T = self.stab
-        sl = 14.90 + 1.235 * (ax - 2.05)
-        add((s - sl - .42) * .63, T, .9, ax); add(ax - 2.75, T & (s > sl + .42), .8, s); add(ax - 3.6, T & (s > sl + .42), .8, s); add((s - 17.0 - .75 * (ax - 2.05)), T, .7, ax)
+        sl = 13.75 + 1.235 * (ax - 2.05)
+        add((s - sl - .42) * .63, T, .9, ax); add(ax - 2.75, T & (s > sl + .42), .8, s); add(ax - 3.6, T & (s > sl + .42), .8, s); add((s - 16.45 - .60 * (ax - 2.05)), T, .7, ax)
         fl, ft = geo.FLE(h), geo.FTE(h); V = self.fin
         add((s - fl - .36) * .7, V & (h < 2.05), .9, h)
         for q in (.26, .80, 1.34, 1.88): add(h - q, V & (s > fl + .36) & ~self.rud, .9, s)
         add((s - fl - (ft - fl) * .47) * .8, V & ~self.rud & (h < 1.88), .7, h); add(h - 1.06, self.rud, .8, s)
-        add(s - 15.0, self.ventral, .8, z)
+        add(s0 - 14.1, self.ventral, .8, z)
         # hatches: nose, engines, back, belly, wing
-        for a0, a1, b0, b1 in ((2.45, 2.85, -.18, .06), (3.05, 3.45, -.55, -.26), (3.7, 4.4, -.52, -.28), (4.9, 5.55, -.02, .22), (4.9, 5.5, -.56, -.30), (5.95, 6.5, -.50, -.22), (5.9, 6.55, .02, .24), (3.75, 4.4, -.80, -.66)):
+        for a0, a1, b0, b1 in ((2.45, 2.85, -.18, .06), (3.05, 3.45, -.55, -.26), (3.7, 4.4, -.52, -.28), (4.9, 5.55, -.02, .22), (4.9, 5.5, -.56, -.30), (5.95, 6.5, -.50, -.22), (5.9, 6.55, .02, .24), (4.4, 5.0, -.80, -.66)):
             rect(s, z, a0, a1, b0, b1, N & (ax < .72))
         for a0, a1, b0, b1 in ((8.9, 9.25, -.78, -.42), (9.55, 10.15, -.78, -.44), (10.5, 10.95, -1.12, -.94), (13.0, 13.25, -.8, -.42), (13.45, 14.1, -.80, -.40), (14.5, 15.1, -.80, -.66), (15.5, 15.9, -.80, -.66)):
             rect(s, z, a0, a1, b0, b1, X)
@@ -119,10 +125,9 @@ class Jet(p18.Jet):
         for a0, a1, b0, b1 in ((2.45, 2.8, -.2, .2), (3.95, 4.5, .05, .26)): rect(s, x, a0, a1, b0, b1, B)
         for q in RIBS + (3.45,): rect(s, ax, geo.LE(q + .5) + .55, geo.LE(q + .5) + .85, q + .3, q + .72, W & ~self.flap)
         grille(s, ax, 7.45, 8.30, 1.06, 1.36, U, 11)                                    # slots above the intake
-        grille(s, z, 2.72, 3.02, -.76, -.66, S & (x < 0) & (s < 4), 5); grille(s, z, 3.12, 3.42, -.76, -.66, S & (x < 0) & (s < 4), 5)      # gas of the gun
-        self.gear = [(4.85, 6.45, 0, .23)]
-        rect(s, x, 4.85, 6.45, -.23, .23, B, 1); add(x, B & (s > 4.85) & (s < 6.45), 1)
-        rect(s, z, 11.0, 12.65, -1.09, -.20, X, 1)
+        grille(s, z, 3.40, 3.72, -.76, -.66, S & (x < 0) & (s < 4), 5); grille(s, z, 3.82, 4.14, -.76, -.66, S & (x < 0) & (s < 4), 5)      # gas of the gun
+        rect(s, x, 5.52, 7.12, -.23, .23, B, 1); add(x, B & (s > 5.52) & (s < 7.12) & (ax < .6), 1)
+        rect(s0, z, 10.8, 12.45, -1.16, -.20, X, 1)
         self.L, self.E, self.R = L, E, R
         q = (np.digitize(s, FR) * 7 + np.digitize(ax, (.34, .76, 1.42, 1.98)) * 31 + np.digitize(z, (-.86, -.62, -.34, -.1)) * 101 * (self.fus | self.pyl)) * ~self.wing + np.digitize(h, (.26, .80, 1.34, 1.88)) * 101 * self.fin \
             + (np.digitize(ax, RIBS) * 13 + np.digitize(ch, (.12, .46, .60)) * 57) * self.wing + self.ob * 977 + (x > 0) * 5
@@ -146,7 +151,7 @@ class Jet(p18.Jet):
         c = c * (1 - wear * self.D * (.10 + .30 * step(.40, .70, self.mid)))[:, None]
         # soot of the gun (left side of the nose), of the engines, oil below
         gun = self.fus & (x < -.3) & (s < 6)
-        c = mix(c, col('24262a'), .55 * np.exp(-((z + .56) / .085)**2) * step(2.42, 2.55, s) * (1 - step(3.0, 5.2, s)) * gun * (.7 + .6 * self.streak))
+        c = mix(c, col('24262a'), .55 * np.exp(-((z + .56) / .085)**2) * step(2.80, 2.92, s) * (1 - step(3.5, 5.6, s)) * gun * (.7 + .6 * self.streak))
         c = mix(c, col('3a3835'), .50 * step(15.5, 16.5, s + .7 * (self.streak - .5)) * self.fus)
         c = mix(c, col('2c2a28'), .42 * wear * step(.54, .74, self.streak) * (self.down & self.fus) * step(8.5, 11, s))
         c = mix(c, col('2c2a28'), .22 * wear * step(.56, .76, self.streak) * (self.down & self.fus))
@@ -178,12 +183,12 @@ class Jet(p18.Jet):
     def shade(self, c):
         a = np.clip(self.ao, 0, 1)
         c = c * (.50 + .50 * a**.85)[:, None]
-        t = step(7.6, 9.3, self.s - 1.0 * np.clip(-self.z, 0, 1.2))
+        t = step(6.5, 8.4, self.s0 - 1.8 * np.clip(-self.z, 0, 1.2))
         c = np.where(self.intake[:, None], (col('aeb4ba')[None] * (1 - t)[:, None] + col('08090a')[None] * t[:, None]) * (.35 + .65 * a)[:, None], c)
         c = np.where(self.steel[:, None], col('6e7175')[None] * (.6 + .4 * a)[:, None], c)
         c = np.where((self.pm == 5)[:, None], col('101215')[None], c)
-        w = np.interp(self.s, [q[0] for q in geo.CANOPY], [q[1] for q in geo.CANOPY])
-        deck = self.fus & (self.s > 3.41) & (self.s < 8.3) & (self.ax < w - .035) & (self.nz > .1) & (self.z > .22) & (self.z < np.interp(self.s, (3.4, 4.5, 7.0, 7.5, 8.3), (.42, .47, .53, .80, .88)))
+        s = self.s0; w = np.interp(s, [q[0] for q in geo.CANOPY], [q[1] for q in geo.CANOPY])
+        deck = self.fus & (s > 2.54) & (s < 7.43) & (self.ax < w - .035) & (self.nz > .1) & (self.z > .22) & (self.z < np.interp(s, (2.53, 3.63, 6.13, 6.63, 7.43), (.42, .47, .53, .80, .88)))
         return np.clip(mix(c, col('17191c'), deck * .92), 0, 1)
 
     def signs(self, c, ink, light, number='114', band=None, big=.9, **_):
@@ -194,8 +199,8 @@ class Jet(p18.Jet):
             u = (s - sc) / w; u = np.where(right, .5 - u, .5 + u)
             return self.decal(c, img, color, where, u, .5 - ((z if up is None else up) - zc) / hh, k)
         F = self.fin; n = marks.text(number, 120)
-        c = on_side(16.02, 1.30, .74, n, ink, F, big, h)
-        c = on_side(15.55, .52, .48, marks.text('SF ' + number, 70), ink, F, big, h)
+        c = on_side(16.72, 1.30, .74, n, ink, F, big, h)
+        c = on_side(15.85, .55, .48, marks.text('SF ' + number, 70), ink, F, big, h)
         lo, hi = 1.74, 2.00; q = marks.checks(12, 3, 24); fl, ft = geo.FLE(h), geo.FTE(h)
         m = F & (h > lo) & (h < hi)
         c = np.where(m[:, None], mix(c, col(light), np.full(len(x), .85)), c)
@@ -204,15 +209,15 @@ class Jet(p18.Jet):
         def on_wing(xc, sc, w, where, flip):
             hh = w * r.shape[0] / r.shape[1]
             return self.decal(c, r, ink, where, .5 + (x - xc) / w * flip, .5 + (s - sc) / hh, big)
-        c = on_wing(-6.1, 11.95, 1.45, self.wing & self.up & ~self.flap, 1)
-        c = on_wing(6.1, 12.0, 1.25, self.wing & self.down & ~self.flap, -1)
+        c = on_wing(-6.1, 11.58, 1.45, self.wing & self.up & ~self.flap, 1)
+        c = on_wing(6.1, 11.63, 1.25, self.wing & self.down & ~self.flap, -1)
         T = self.fus & self.side; N = T & (ax < .74) & (s < 8); X = T & self.eng
         c = on_side(5.72, -.40, .72, r, ink, N, big)
         c = on_side(3.42, -.02, .52, n, ink, N & (s < 3.9), big)
         for sc, zc, a, b, m in ((2.65, .02, .38, .055, N), (6.80, -.30, .055, .42, N), (13.6, -.18, .36, .055, X), (15.3, -.42, .36, .055, X)):      # strips that glow at night
             m = m & (np.abs(s - sc) < a / 2) & (np.abs(z - zc) < b / 2)
             c = np.where(m[:, None], col('b9bd94')[None], c)
-        m = F & (np.abs(s - 16.45) < .19) & (np.abs(h - 1.64) < .03); c = np.where(m[:, None], col('b9bd94')[None], c)
+        m = F & (np.abs(s - 17.12) < .19) & (np.abs(h - 1.64) < .03); c = np.where(m[:, None], col('b9bd94')[None], c)
         t = marks.triangle(); red = 'b5382e'
         for sc, zc, w in ((4.30, -.12, .13), (4.62, .24, .10)): c = on_side(sc, zc, w, t, red, N, .85)
         c = on_side(15.75, -.26, .14, t, red, X, .85)
@@ -226,9 +231,9 @@ class Jet(p18.Jet):
         for e in (1, -1):
             for xc in (4.3, 6.9, 8.3):
                 c = self.decal(c, nz, ink, self.wing & self.up & (x * e > 0), .5 + (x - xc * e) / .38, .5 + (s - geo.HINGE(xc) + .12) / .062, .6)
-            c = self.decal(c, nz, ink, self.stab & self.up & (x * e > 0), .5 + (x - 3.2 * e) / .36, .5 + (s - 17.55) / .06, .6)
+            c = self.decal(c, nz, ink, self.stab & self.up & (x * e > 0), .5 + (x - 3.2 * e) / .36, .5 + (s - 16.90) / .06, .6)
         # lamps on the wing tips
-        tip = self.wing & (ax > 9.70) & (s > 12.62) & (s < 12.80)
+        tip = self.wing & (ax > 9.70) & (s > 12.25) & (s < 12.43)
         c = np.where((tip & (x < 0))[:, None], col('c81e1e')[None], c)
         return np.where((tip & (x > 0))[:, None], col('17a34a')[None], c)
 
@@ -263,7 +268,7 @@ def detail():
     # screens
     sc = D.pm == 10
     g = (np.abs((D.x * 40) % 1 - .5) < .06) | (np.abs((D.z * 40) % 1 - .5) < .06)
-    c = mix(c, col('35d07a'), sc * g * .7); c = mix(c, col('7dffb0'), sc * (np.abs(np.hypot(np.abs(D.x) - .17, D.z - np.where(D.s > 5.2, .42, .335)) - .045) < .005) * 1.)
+    c = mix(c, col('35d07a'), sc * g * .7); c = mix(c, col('7dffb0'), sc * (np.abs(np.hypot(np.abs(D.x) - .17, D.z - np.where(D.s > 4.33, .42, .335)) - .045) < .005) * 1.)
     # buttons on the consoles
     ck = D.pm == 6; bx = (np.abs((D.s * 22) % 1 - .5) < .2) & (np.abs((D.x * 30) % 1 - .5) < .22) & (D.nz > .7) & (np.abs(D.x) > .2)
     c = mix(c, col('a9afb4'), ck * bx * (H[(np.floor(D.s * 22).astype(int) * 31 + np.floor(D.x * 30).astype(int) * 17) & 65535] > .45) * .75)

@@ -5,7 +5,7 @@ from mathutils import Vector, Matrix
 sys.path.insert(0, __file__.rsplit('/', 1)[0] or '.')
 OUT, PIC, o = sys.argv[1], sys.argv[2], json.loads(sys.argv[3])
 G = lambda k, d: o.get(k, d)
-K, MID, LIFT = 1.745, 10.3, .50
+K, MID, LIFT = 1.745, 10.0, .50
 bpy.ops.wm.open_mainfile(filepath=OUT + '/model.blend')
 sc = bpy.context.scene; ob = bpy.data.objects
 

@@ -5,7 +5,7 @@ import geo
 import numpy as np
 OUT = sys.argv[1]
 K = 1.745      # studs in a metre, the same as on the F/A-18
-MID = 10.3     # metres from the nose tip to the middle
+MID = 10.0     # metres from the nose tip to the middle
 LIFT = .50     # the middle of the jet is this much below the wing, so the wheels stand as deep as on the F-16
 PAINT = {'Body'} | {n + e for n in ('Wing', 'Flaperon', 'Stab', 'Rudder', 'DoorNose', 'DoorMain') for e in 'LR'}
 

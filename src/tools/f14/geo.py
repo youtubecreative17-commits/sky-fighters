@@ -1,5 +1,5 @@
 """Shape of the F-14 in metres, after the reference sheet of 25 Dec and, where the sheet is wrong, the real jet: x = right wing,
-s = distance back from the nose tip, z = up (0 = wing). The wings are drawn spread (20 degrees); WingR/L turn around PX, PS.
+s = distance back from the nose tip, z = up (0 = wing). Lengthwise places were measured on the drawing and side photos of aerospaceweb.org. The wings are drawn spread (20 degrees); WingR/L turn around PX, PS.
 Tools come from the F-16, crew and canopy ideas from the F/A-18; build.py turns the pieces into meshes."""
 import math, os, importlib.util
 _p = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'fa18', 'geo.py')
@@ -7,8 +7,8 @@ _s = importlib.util.spec_from_file_location('geo18', _p); g18 = importlib.util.m
 Part, table, surface, missile, pylon, wheel, plate, round_off = g18.Part, g18.table, g18.surface, g18.missile, g18.pylon, g18.wheel, g18.plate, g18.round_off
 SKIN, INTAKE, WHITE, STEEL, RUBBER, DARK, COCKPIT, SUIT, HELMET, VISOR, SCREEN, HOT, METAL, SEEKER, HUB, LIGHT, STRAP = range(17)
 G = -2.45                             # the ground under the wheels
-EX, EZ, ER, ES = 1.37, -.42, .655, 16.55     # middle and radius of an engine at the back, where the nozzle starts
-PX, PS = 2.72, 10.6                   # the wing turns around this point; true spans: 19.54 m spread, 11.65 m at 68 degrees
+EX, EZ, ER, ES = 1.37, -.54, .655, 16.30     # middle and radius of an engine at the back, where the nozzle starts
+PX, PS = 2.72, 10.23                  # the wing turns around this point; true spans: 19.54 m spread, 11.65 m at 68 degrees
 SWEEP0, SWEEP1 = 20, 68
 sin, cos, pi = math.sin, math.cos, math.pi
 
@@ -21,15 +21,15 @@ def line(rows, s):
 
 # ---- fuselage: s, half width, top, middle, bottom ----
 BODY = [
-    (0.00, .012, -.508, -.52, -.532), (0.12, .068, -.453, -.52, -.590), (0.45, .175, -.350, -.51, -.680), (1.00, .310, -.205, -.48, -.785),
-    (1.60, .425, -.070, -.44, -.865), (2.30, .525, .070, -.38, -.925), (3.00, .600, .205, -.32, -.955), (3.70, .650, .355, -.26, -.970),
-    (4.50, .685, .490, -.20, -.980), (5.50, .700, .570, -.16, -.985), (6.50, .700, .610, -.13, -.985), (7.00, .700, .640, -.11, -.980),
-    (7.60, .695, .730, -.09, -.965), (8.20, .685, .815, -.07, -.930), (9.00, .660, .775, -.05, -.835), (10.0, .610, .655, -.04, -.680),
-    (11.0, .560, .545, -.03, -.530), (12.5, .490, .410, -.03, -.390), (14.0, .430, .310, -.04, -.320), (15.5, .390, .225, -.06, -.290),
-    (16.8, .350, .110, -.10, -.255), (17.75, .310, -.050, -.14, -.215)]
-S0 = 7.0              # here the flat middle (glove, "pancake", tail between the engines) starts with a straight front edge
-DECK = [(S0, 2.00), (10.07, 3.24), (10.35, 3.33), (10.55, 3.33), (11.0, 3.12), (12.7, 2.16), (13.3, 1.98), (14.5, 1.74), (15.5, 1.25), (16.2, .82), (16.8, .68), (17.75, .60)]
-THICK = [(S0, .022), (7.3, .055), (8.0, .10), (9.0, .150), (10.0, .185), (11.0, .205), (12.5, .215), (14.0, .21), (15.5, .19), (16.8, .13), (17.75, .055)]
+    (0.00, .012, -.508, -.52, -.532), (0.09, .068, -.453, -.52, -.590), (0.33, .175, -.350, -.51, -.680), (0.74, .310, -.205, -.48, -.785),
+    (1.18, .425, -.070, -.44, -.865), (1.70, .525, .070, -.38, -.925), (2.22, .600, .205, -.32, -.955), (2.83, .650, .355, -.26, -.970),
+    (3.63, .685, .490, -.20, -.980), (4.63, .700, .570, -.16, -.985), (5.63, .700, .610, -.13, -.985), (6.13, .700, .640, -.11, -.980),
+    (6.73, .695, .730, -.09, -.965), (7.33, .685, .815, -.07, -.930), (8.20, .660, .775, -.05, -.835), (9.40, .610, .655, -.04, -.680),
+    (10.6, .560, .535, -.03, -.530), (12.2, .490, .400, -.03, -.390), (13.9, .430, .300, -.04, -.320), (15.5, .390, .215, -.06, -.290),
+    (16.8, .350, .110, -.10, -.255), (18.0, .300, -.060, -.14, -.215)]
+S0 = 5.7              # here the flat middle (glove, "pancake", tail between the engines) starts with a straight front edge
+DECK = [(S0, 1.80), (6.14, 1.80), (9.70, 3.24), (9.98, 3.33), (10.18, 3.33), (10.63, 3.12), (12.4, 2.22), (13.0, 1.98), (14.3, 1.74), (15.4, 1.25), (16.1, .82), (16.8, .66), (18.0, .50)]
+THICK = [(S0, .022), (6.0, .055), (6.8, .10), (8.0, .150), (9.5, .185), (10.6, .205), (12.2, .215), (13.8, .21), (15.5, .19), (16.8, .13), (18.0, .055)]
 ANG = [math.radians(a) for a in range(0, 82, 9)]
 OUTER = (.08, .18, .30, .43, .56, .69, .80, .885, .945, .98)
 
@@ -43,10 +43,10 @@ def half(s, up, x, deck=None):
     a = h * max(0, 1 - min(1, x / b)**n)**(1 / n)
     if not deck: return ze + a if up else ze - a
     xs, th = line(DECK, s), table(THICK, s)[0]
-    m = table([(7, 3.5), (9, 2.3), (13, 2.5), (17.8, 4)], s)[0]
+    m = table([(5.7, 3.5), (8.2, 2.3), (13, 2.5), (18, 4)], s)[0]
     c = th * max(0, 1 - min(1, x / xs)**m)**(1 / m)
     zd = ze + (-.02 - ze) * min(1, x / .9)           # the deck lies level, the middle of the fuselage a little lower
-    k = table([(7, 6), (8.6, 3), (10, 2.3), (18, 2.2)], s)[0]
+    k = table([(5.7, 6), (7.5, 3), (9.6, 2.3), (18, 2.2)], s)[0]
     a = max(0, ze + a - zd if up else zd - ze + a)      # both measured from the level of the deck
     r = (a**k + c**k)**(1 / k)
     return zd + r if up else zd - r
@@ -66,15 +66,15 @@ def ring(s, deck):
 # ---- engine tube: a raked box at the intake, round at the nozzle ----
 # s, top inner x,z, top outer x,z, bottom outer x,z, bottom inner x,z, corner radius, share of the circle, its radius
 TUBE = [
-    (7.05, 1.00, -.015, 1.975, -.015, 1.90, -1.20, .93, -1.20, .06, 0, .62),
-    (8.20, .96, .00, 2.00, .00, 1.93, -1.24, .90, -1.24, .09, 0, .62),
-    (9.50, .92, .03, 2.02, .03, 1.96, -1.27, .86, -1.27, .14, 0, .64),
-    (11.0, .86, .06, 2.04, .06, 2.00, -1.27, .80, -1.27, .21, .10, .67),
-    (12.5, .80, .10, 2.04, .10, 2.02, -1.24, .77, -1.24, .29, .30, .70),
-    (14.0, .74, .18, 2.02, .18, 2.02, -1.15, .74, -1.15, .36, .62, .705),
-    (15.2, .70, .24, 2.04, .24, 2.04, -1.07, .70, -1.07, .42, .92, .700),
-    (16.0, .70, .24, 2.04, .24, 2.04, -1.07, .70, -1.07, .42, 1, .685),
-    (ES, .70, .24, 2.04, .24, 2.04, -1.07, .70, -1.07, .42, 1, ER)]
+    (5.75, .90, -.015, 1.775, -.015, 1.70, -1.10, .84, -1.10, .06, 0, .62),
+    (7.50, .88, .00, 1.86, .00, 1.80, -1.20, .82, -1.20, .09, 0, .62),
+    (9.20, .86, .03, 1.98, .03, 1.93, -1.32, .80, -1.32, .14, 0, .64),
+    (10.7, .82, .05, 2.06, .05, 2.02, -1.38, .76, -1.38, .21, .06, .70),
+    (12.2, .78, .08, 2.08, .08, 2.05, -1.37, .74, -1.37, .29, .25, .74),
+    (13.7, .72, .12, 2.06, .12, 2.06, -1.28, .72, -1.28, .36, .60, .73),
+    (15.0, .69, .15, 2.05, .15, 2.05, -1.24, .69, -1.24, .42, .92, .71),
+    (15.7, .69, .15, 2.05, .15, 2.05, -1.24, .69, -1.24, .42, 1, .69),
+    (ES, .69, .15, 2.05, .15, 2.05, -1.24, .69, -1.24, .42, 1, ER)]
 NT = 44
 
 
@@ -97,16 +97,16 @@ def tube(s, k=1.0, inset=0.0, at=None):
     return out
 
 
-RAKE = 1.15          # the upper lip stands this much in front of the lower one
-def raked(ring, k=1.0): return [(x, s + RAKE * k * min(1, max(0, (-.015 - z) / 1.18)), z) for x, s, z in ring]
-def blend(s): return max(0, 1 - (s - 7.05) / 3.2)      # the slope of the lip fades out along the tube
+RAKE = 2.30          # the upper lip stands this much in front of the lower one
+def raked(ring, k=1.0): return [(x, s + RAKE * k * min(1, max(0, (-.015 - z) / 1.085)), z) for x, s, z in ring]
+def blend(s): return max(0, 1 - (s - 5.75) / 4.0)      # the slope of the lip fades out along the tube
 
 
 # ---- wing, spread ----
 SPAN = 9.77
 D0 = .72                                 # the pivot lies this much behind the front edge
 LE = lambda x: PS - D0 + .364 * (x - PX)
-TE = lambda x: 13.30 + .05 * (x - PX)
+TE = lambda x: 12.93 + .05 * (x - PX)
 HINGE = lambda x: LE(x) + .74 * (TE(x) - LE(x))
 WZ = lambda x: -.030 * (x - PX)
 F0, F1 = 3.55, 9.0                       # flap
@@ -136,16 +136,17 @@ def swept(p, deg):
 
 # ---- fins ----
 CANT = math.radians(5)
-FX, FZ, FH = 1.43, .20, 2.24
+FX, FZ, FH = 1.43, .13, 2.32
 up_fin = lambda h, s, t: (FX + h * sin(CANT) + t * cos(CANT), s, FZ + h * cos(CANT) - t * sin(CANT))
-FLE = lambda h: 13.95 + 1.06 * h
-FTE = lambda h: 17.00 + .30 * h
+FLE = lambda h: 14.45 + 1.22 * h
+FTE = lambda h: 17.30 + .50 * h
 RUD0, RUD1, HK = .26, 1.88, .70
 
-CANOPY = [(3.35, .07, .345), (3.47, .19, .415), (3.70, .30, .535), (4.05, .40, .725), (4.55, .475, .965), (5.10, .515, 1.15), (5.70, .530, 1.265), (6.20, .530, 1.305), (6.80, .518, 1.285),
-          (7.30, .480, 1.195), (7.75, .410, 1.065), (8.10, .310, .945), (8.35, .210, .865)]
-CS = [3.35, 3.39, 3.47, 3.57] + [3.70 + .1257 * i for i in range(38)]
-BOWS = (4.52, 6.22, 7.55)
+CANOPY = [(2.48, .07, .345), (2.60, .19, .415), (2.83, .30, .535), (3.18, .40, .725), (3.68, .475, .965), (4.23, .515, 1.15), (4.83, .530, 1.265), (5.33, .530, 1.305), (5.93, .518, 1.285),
+          (6.43, .480, 1.195), (6.88, .410, 1.065), (7.23, .310, .945), (7.48, .210, .865)]
+CS = [2.48, 2.52, 2.60, 2.70] + [2.83 + .1257 * i for i in range(38)]
+BOWS = (3.65, 5.35, 6.68)
+CK = -.87          # the cockpit is written down .87 m further back than it lies
 
 
 def canopy_ring(s, grow=0.0, n=28):
@@ -167,20 +168,20 @@ def phoenix(p, x, s, z):
             p.add(v, [tuple(range(m)), tuple(range(2 * m - 1, m - 1, -1))] + [(i, i + m, (i + 1) % m + m, (i + 1) % m) for i in range(m)], WHITE)
 
 
-CREW = ((.78, -.115), (2.36, -.03))
+CREW = ((.78, -.115), (2.36, -.03))       # before CK
 RAIL = 2.62        # pylon under the glove
 #        x, nose, z, length, radius, kind; fired in this order from both sides
-ROCKETS = [(3.03, 8.00, -.55, 2.95, .078, 'heat'), (RAIL, 7.65, -1.02, 3.66, .102, 'radar'), (.40, 7.95, -1.245, 3.98, .19, 'phoenix'), (.40, 12.25, -.74, 3.98, .19, 'phoenix')]
+ROCKETS = [(3.03, 7.60, -.55, 2.95, .078, 'heat'), (RAIL, 7.25, -1.02, 3.66, .102, 'radar'), (.40, 6.60, -1.255, 3.98, .19, 'phoenix'), (.40, 10.95, -.80, 3.98, .19, 'phoenix')]
 
 
 def build():
     P = {}
     b = Part('Body')
-    ss = [0, .05, .12, .25, .45, .7, 1.0, 1.3, 1.6, 1.95, 2.3, 2.65, 3.0, 3.2, 3.35, 3.5, 3.7, 3.88, 4.05, 4.22, 4.4, 4.58, 4.75, 4.92, 5.1, 5.3, 5.5, 5.9, 6.3, 6.65, S0, 7.06]
+    ss = [0, .04, .09, .18, .33, .5, .74, .96, 1.18, 1.44, 1.7, 1.96, 2.22, 2.36, 2.48, 2.65, 2.83, 3.0, 3.18, 3.35, 3.53, 3.71, 3.88, 4.05, 4.23, 4.43, 4.63, 5.03, 5.43, S0, 5.76]
     rings = [ring(s, False) for s in ss]; n = len(rings[0])
-    cut = lambda q: lambda i, k: 4.22 <= q[i] < 7.6 and (k < 5 or k >= m - 5)
+    cut = lambda q: lambda i, k: 3.35 <= q[i] < 6.73 and (k < 5 or k >= m - 5)
     m = n; b.loft(rings, SKIN, True, True, skip=cut(ss))
-    ss = [S0, 7.03, 7.1, 7.25, 7.45, 7.6, 7.8, 8.0, 8.2, 8.45, 8.75, 9.1, 9.5, 9.9, 10.07, 10.2, 10.35, 10.55, 10.8, 11.1, 11.5, 12.0, 12.5, 12.9, 13.3, 13.9, 14.5, 15.0, 15.5, 15.9, 16.2, 16.6, 17.0, 17.4, 17.7, 17.75]
+    ss = [S0, 5.73, 5.8, 5.95, 6.14, 6.35, 6.55, 6.73, 6.93, 7.15, 7.4, 7.7, 8.1, 8.6, 9.1, 9.5, 9.7, 9.83, 9.98, 10.18, 10.4, 10.7, 11.1, 11.6, 12.1, 12.5, 13.0, 13.6, 14.2, 14.8, 15.4, 15.8, 16.1, 16.5, 17.0, 17.5, 17.95, 18.0]
     rings = [ring(s, True) for s in ss]; m = len(rings[0])
     # the front face is a band around the fuselage: the cap must not close the cockpit
     f0 = [(x, s, z) for x, s, z in rings[0]]
@@ -191,45 +192,46 @@ def build():
         q = [(e * x, s, z) for x, s, z in q]; b.add(q, [tuple(range(len(q))) if e < 0 else tuple(reversed(range(len(q))))], SKIN)
 
     r = Part('r')
-    st = [7.05, 7.3, 7.6, 7.95, 8.4, 8.9, 9.5, 10.2, 11.0, 11.8, 12.5, 13.2, 14.0, 14.6, 15.2, 15.6, 16.0, 16.3, ES]
-    lip = [raked(tube(7.05, 1, i, at=a)) for i, a in ((.050, 7.095), (.036, 7.035), (.022, 7.012), (.010, 7.012), (.002, 7.035))]
+    st = [5.75, 6.0, 6.4, 6.8, 7.3, 7.9, 8.5, 9.2, 10.0, 10.8, 11.6, 12.3, 13.0, 13.7, 14.4, 15.0, 15.4, 15.8, 16.05, ES]
+    lip = [raked(tube(5.75, 1, i, at=a)) for i, a in ((.050, 5.795), (.036, 5.735), (.022, 5.712), (.010, 5.712), (.002, 5.735))]
     r.loft(lip + [raked(tube(s), blend(s)) for s in st], SKIN)
-    r.loft([raked(tube(7.05, 1, .050, at=7.095)), raked(tube(7.3, 1, .07)), raked(tube(8.2, .94, .05), .8), raked(tube(9.5, .84, .05), .3), tube(11.0, .55)][::-1], INTAKE, True)
+    # the duct starts 3 mm off the lip: with shared points both would get the same place in the picture
+    r.loft([raked(tube(5.75, 1, .053, at=5.792)), *(raked(tube(s, k, .06), blend(s)) for s, k in ((6.0, 1), (6.8, .985), (7.9, .96), (9.2, .90), (10.4, .78))), tube(11.6, .55)][::-1], INTAKE, True)
     circle = lambda s, q: [(EX + q * cos(math.radians(135) - 2 * pi * i / NT), s, EZ + q * sin(math.radians(135) - 2 * pi * i / NT)) for i in range(NT)]
     r.loft([circle(ES, ER), circle(ES + .03, ER - .02), circle(ES + .03, .50)], SKIN)
     # wall between the fuselage and the intake: it keeps the slow air out
-    r.loft([[(.62, s, z0), (x1, s, z0), (x1, s, -.03), (.62, s, -.03)] for s, x1, z0 in ((7.9, .72, -.35), (8.3, .93, -.75), (9.2, .95, -.90), (10.4, .90, -.55), (11.4, .85, -.30))], SKIN, True, True)
+    r.loft([[(.62, s, z0), (x1, s, z0), (x1, s, -.03), (.62, s, -.03)] for s, x1, z0 in ((6.75, .70, -.35), (7.5, .87, -.70), (8.6, .88, -.85), (10.0, .86, -.60), (11.2, .82, -.30))], SKIN, True, True)
     # ridges on the back beside the wings (the reference shows them)
-    for x, s0, s1, w, h in ((.98, 9.7, 12.3, .040, .050), (2.02, 9.2, 11.4, .036, .042)):
+    for x, s0, s1, w, h in ((.98, 9.2, 12.0, .040, .050), (2.02, 8.8, 11.1, .036, .042)):
         r.loft([[(x + w * k * cos(a), s0 + (s1 - s0) * t, half(s0 + (s1 - s0) * t, True, x) - .015 + (h * k + .015) * sin(a)) for a in (pi * j / 8 for j in range(9))] for t, k in ((0, .15), (.05, .8), (.12, 1), (.86, 1), (.95, .75), (1, .15))], SKIN, closed=False)
     # pylon under the glove with a shoulder for the small rocket
-    pylon(r, RAIL, 8.55, 11.05, -.86, -.06, .075)
-    r.box(RAIL - .075, RAIL + .075, 8.8, 10.9, -.925, -.85, SKIN, .9)
-    r.loft([[(RAIL + .02, s, z - .05), (3.0, s, z - .05 - .22), (3.0, s, z + .02 - .22), (RAIL + .02, s, z + .06)] for s, z in ((9.0, -.20), (9.15, -.18), (10.3, -.18), (10.5, -.22))], SKIN, True, True)
-    r.loft([[(3.03 - w, s, -.462), (3.03 + w, s, -.462), (3.03 + w, s, -.462 + h), (3.03 - w, s, -.462 + h)] for s, w, h in ((8.35, .012, .03), (8.55, .035, .075), (10.75, .035, .075), (10.9, .015, .04))], SKIN, True, True)
+    pylon(r, RAIL, 8.10, 10.60, -.86, -.06, .075)
+    r.box(RAIL - .075, RAIL + .075, 8.35, 10.45, -.925, -.85, SKIN, .9)
+    r.loft([[(RAIL + .02, s, z - .05), (3.0, s, z - .05 - .22), (3.0, s, z + .02 - .22), (RAIL + .02, s, z + .06)] for s, z in ((8.55, -.20), (8.7, -.18), (9.85, -.18), (10.05, -.22))], SKIN, True, True)
+    r.loft([[(3.03 - w, s, -.462), (3.03 + w, s, -.462), (3.03 + w, s, -.462 + h), (3.03 - w, s, -.462 + h)] for s, w, h in ((7.95, .012, .03), (8.15, .035, .075), (10.3, .035, .075), (10.45, .015, .04))], SKIN, True, True)
     # fins
     full = lambda h: (h, FLE(h), FTE(h))
     surface(r, [full(-.25), full(RUD0 - .012)], [0, 0], [1, 1], up_fin, .024)
     surface(r, [full(RUD0 - .012), full(1.0), full(RUD1 + .012)], [0] * 3, [HK] * 3, up_fin, .024)
-    surface(r, [full(RUD1 + .012), full(FH - .16), (FH - .05, FLE(FH) - .02, FTE(FH) - .03), (FH, FLE(FH) + .10, FTE(FH) - .06)], [0] * 4, [1] * 4, up_fin, .024)
+    surface(r, [full(RUD1 + .012), full(FH - .16), (FH - .05, FLE(FH) - .02, FTE(FH) + .02), (FH, FLE(FH) + .10, FTE(FH) + .02)], [0] * 4, [1] * 4, up_fin, .024)
     hinge = lambda h: FLE(h) + (FTE(h) - FLE(h)) * (HK + .004)
     rud = Part('RudderR', up_fin(RUD0, hinge(RUD0), 0))
     surface(rud, [full(RUD0), full(1.0), full(RUD1)], [HK + .008] * 3, [1] * 3, up_fin, .024)
     # lamp and aerial pods on the fin
     r.spin(up_fin(2.02, FTE(2.02) - .40, 0), up_fin(2.02, FTE(2.02) + .12, 0), [(0, .012), (.18, .030), (.85, .030), (1, .014)], SKIN, 6)
     # fairing at the foot of the fin
-    r.loft([[(FX + w * cos(a), s, .14 + d * max(0, sin(a))) for a in (pi * k / 8 for k in range(9))] for s, w, d in ((13.3, .015, .02), (13.8, .07, .12), (15.0, .11, .16), (16.2, .10, .14), (17.05, .04, .05))], SKIN, closed=False)
+    r.loft([[(FX + w * cos(a), s, .06 + d * max(0, sin(a))) for a in (pi * k / 8 for k in range(9))] for s, w, d in ((13.7, .015, .02), (14.3, .07, .12), (15.4, .11, .17), (16.5, .10, .16), (17.35, .04, .06))], SKIN, closed=False)
     # ventral fin below the engine, leaning out
-    vt = lambda p, s, h: (1.60 + .20 * p + h, s, -.98 - .66 * p)
-    surface(r, [(0, 13.75, 16.35), (.5, 14.02, 16.08), (.94, 14.26, 15.82), (1, 14.34, 15.76)], [0] * 4, [1] * 4, vt, .016)
+    vt = lambda p, s, h: (1.60 + .18 * p + h, s, -1.12 - .60 * p)
+    surface(r, [(0, 13.0, 15.95), (.5, 13.18, 15.02), (.94, 13.34, 14.20), (1, 13.42, 14.05)], [0] * 4, [1] * 4, vt, .016)
     # shelf of the tail plane
-    r.loft([[(1.55, s, EZ - h), (w, s, EZ - h * .6), (w, s, EZ + h * .6), (1.55, s, EZ + h)] for s, w, h in ((14.2, 1.95, .04), (14.7, 2.08, .16), (16.4, 2.10, .19), (17.0, 2.07, .14), (17.35, 1.98, .03))], SKIN, True, True)
+    r.loft([[(1.55, s, EZ - h), (w, s, EZ - h * .6), (w, s, EZ + h * .6), (1.55, s, EZ + h)] for s, w, h in ((13.3, 1.98, .04), (13.9, 2.12, .16), (15.9, 2.14, .20), (16.6, 2.09, .15), (17.0, 1.98, .03))], SKIN, True, True)
     # vents on the engines, scoop
-    zq = half(9.2, True, 1.55)
-    r.loft([[(1.30, s, z0), (1.80, s, z0), (1.77, s, z1), (1.33, s, z1)] for s, z0, z1 in ((9.05, zq - .05, zq + .005), (9.55, zq - .05, zq + .055), (9.60, zq - .05, zq + .0))], SKIN, True, True)
-    r.loft([[(2.02, s, z0), (2.02 + w, s, z0 + .03), (2.02 + w, s, z0 + .15), (2.02, s, z0 + .18)] for s, w, z0 in ((13.55, .09, -.62), (13.9, .07, -.62), (14.1, .0, -.60))], SKIN, True, True)
+    zq = half(8.4, True, 1.55)
+    r.loft([[(1.30, s, z0), (1.80, s, z0), (1.77, s, z1), (1.33, s, z1)] for s, z0, z1 in ((8.25, zq - .05, zq + .005), (8.75, zq - .05, zq + .055), (8.80, zq - .05, zq + .0))], SKIN, True, True)
+    r.loft([[(2.04, s, z0), (2.06 + w, s, z0 + .03), (2.06 + w, s, z0 + .15), (2.04, s, z0 + .18)] for s, w, z0 in ((12.75, .09, -.62), (13.1, .07, -.62), (13.25, .0, -.60))], SKIN, True, True)
     # probes
-    r.spin((.52, 2.62, -.28), (.65, 2.50, -.30), [(0, .022), (.6, .014), (1, .006)], STEEL, 6)
+    r.spin((.53, 1.92, -.28), (.66, 1.80, -.30), [(0, .022), (.6, .014), (1, .006)], STEEL, 6)
     b.join(r); b.join(r.mirror('l'))
 
     # frame of the canopy
@@ -240,29 +242,37 @@ def build():
             q = [(e * (w + .058), s, z2 - .034), (e * (w + .03), s, z + .012), (e * (w + .006), s, z + .045), (e * (w - .03), s, z + .045)]
             rows.append(q if e < 0 else q[::-1])
         b.loft([q[::-1] for q in rows], SKIN, closed=False)
-    zf = half(3.35, True, .03)
-    b.loft([[(.125, 3.35, zf - .02), (.10, 3.35, zf + .012), (.076, 3.35, zf + .045), (-.076, 3.35, zf + .045), (-.10, 3.35, zf + .012), (-.125, 3.35, zf - .02)],
-            [(.06, 3.26, zf - .04), (.05, 3.26, zf - .03), (.04, 3.26, zf - .024), (-.04, 3.26, zf - .024), (-.05, 3.26, zf - .03), (-.06, 3.26, zf - .04)]], SKIN, closed=False)
+    zf = half(2.48, True, .03)
+    b.loft([[(.125, 2.48, zf - .02), (.10, 2.48, zf + .012), (.076, 2.48, zf + .045), (-.076, 2.48, zf + .045), (-.10, 2.48, zf + .012), (-.125, 2.48, zf - .02)],
+            [(.06, 2.40, zf - .04), (.05, 2.40, zf - .03), (.04, 2.40, zf - .024), (-.04, 2.40, zf - .024), (-.05, 2.40, zf - .03), (-.06, 2.40, zf - .04)]], SKIN, closed=False)
     for s, w in ((BOWS[0], .085), (BOWS[1], .065), (BOWS[2], .075)):
         b.loft([[(x, s, z) for x, _, z in canopy_ring(s, -.025)], canopy_ring(s, .014), canopy_ring(s + w, .014), [(x, s + w, z) for x, _, z in canopy_ring(s + w, -.025)]], SKIN, closed=False)
+    for q in (56, 124):      # the front glass is flat: two bars between it and the side panes
+        rows = []
+        for s in [2.62 + (BOWS[0] + .03 - 2.62) * t / 10 for t in range(11)]:
+            w, top = table(CANOPY, s); zb = half(s, True, w) - .012; row = []
+            for a, gr in ((q - 3.2, -.012), (q - 3.2, .012), (q + 3.2, .012), (q + 3.2, -.012)):
+                a = math.radians(a); row.append(((w + gr) * cos(a) * (1 + .13 * sin(a)**3), s, zb + (top + gr - zb) * sin(a)**.9))
+            rows.append(row)
+        b.loft(rows, SKIN, True, True)
     # nose: probe, camera pod under the chin, gun on the left side, door of the refuelling probe on the right one
     b.spin((0, .02, -.52), (0, -.48, -.52), [(0, .020), (.35, .014), (.4, .009), (1, .004)], STEEL, 6)
     zc = -1.115
-    b.loft([[(-w, s, -.88), (w, s, -.88), (w * .8, s, zc + .04), (-w * .8, s, zc + .04)] for s, w in ((1.95, .02), (2.15, .055), (2.85, .07), (3.35, .02))], SKIN, True, True)
-    b.spin((0, 1.80, zc), (0, 3.30, zc), [(0, .085), (.03, .112), (.10, .128), (.55, .135), (.80, .105), (1, .03)], SKIN, 10)
-    b.ball((0, 1.825, zc), (.088, .055, .088), DARK, 9, 4)
-    b.loft([[(-table(BODY, s)[0] + .055 - w * cos(a), s, -.56 + w * 1.15 * sin(a)) for a in (2 * pi * k / 12 for k in range(12))][::-1] for s, w in ((2.52, .035), (2.60, .062), (3.05, .066), (3.55, .03))], SKIN, True, True)
-    b.spin((-.530, 2.50, -.56), (-.545, 2.62, -.56), [(0, .034), (1, .034)], DARK, 8)
+    b.loft([[(-w, s, -.88), (w, s, -.88), (w * .8, s, zc + .04), (-w * .8, s, zc + .04)] for s, w in ((1.72, .02), (1.92, .055), (2.62, .07), (3.10, .02))], SKIN, True, True)
+    b.spin((0, 1.58, zc), (0, 3.05, zc), [(0, .085), (.03, .112), (.10, .128), (.55, .135), (.80, .105), (1, .03)], SKIN, 10)
+    b.ball((0, 1.605, zc), (.088, .055, .088), DARK, 9, 4)
+    b.loft([[(-table(BODY, s)[0] + .055 - w * cos(a), s, -.56 + w * 1.15 * sin(a)) for a in (2 * pi * k / 12 for k in range(12))][::-1] for s, w in ((2.12, .035), (2.20, .062), (2.70, .066), (3.20, .03))], SKIN, True, True)
+    b.spin((-.535, 2.10, -.56), (-.545, 2.22, -.56), [(0, .034), (1, .034)], DARK, 8)
     # aerials
     blade = lambda x, s, z, h, L: plate(b, [(x - .012, s, z), (x - .012, s + L, z), (x - .012, s + L * 1.1, z + h), (x - .012, s + L * .6, z + h)], (.024, 0, 0), SKIN)
     top = lambda s: half(s, True, 0) - .02
     low = lambda s: half(s, False, 0) + .02
-    blade(0, 8.75, top(8.75), .22, .20); blade(0, 12.6, top(12.6), .09, .14); blade(0, 3.75, low(3.75), -.20, .17); blade(0, 6.75, low(6.75), -.18, .15)
-    b.spin((0, 9.9, top(9.9) + .01), (0, 10.5, top(10.5) + .01), [(0, .01), (.2, .05), (.7, .05), (1, .01)], SKIN, 8)
+    blade(0, 7.95, top(7.95), .22, .20); blade(0, 12.6, top(12.6), .09, .14); blade(0, 3.30, low(3.30), -.20, .17); blade(0, 6.38, low(6.38), -.18, .15)
+    b.spin((0, 9.3, top(9.3) + .01), (0, 9.9, top(9.9) + .01), [(0, .01), (.2, .05), (.7, .05), (1, .01)], SKIN, 8)
     # tail between the engines: fuel pipe, hook
-    b.spin((0, 17.55, -.13), (0, 18.10, -.15), [(0, .07), (.5, .055), (1, .045)], STEEL, 8)
-    b.spin((0, 18.095, -.15), (0, 18.105, -.15), [(0, .036), (1, .036)], DARK, 8)
-    b.tube((0, 15.4, -.36), (0, 17.75, -.40), .042, .036, STEEL, 7); b.box(-.06, .06, 17.70, 17.93, -.50, -.36, STEEL, .7, .05)
+    b.spin((0, 17.80, -.13), (0, 18.45, -.15), [(0, .07), (.5, .055), (1, .045)], STEEL, 8)
+    b.spin((0, 18.445, -.15), (0, 18.455, -.15), [(0, .036), (1, .036)], DARK, 8)
+    b.tube((0, 15.6, -.36), (0, 18.05, -.40), .042, .036, STEEL, 7); b.box(-.06, .06, 18.0, 18.23, -.50, -.36, STEEL, .7, .05)
     P['Body'] = b
 
     # ---- wings: the piece turns around the pivot; the flap sits on it ----
@@ -272,10 +282,10 @@ def build():
     P['WingR'], P['WingL'], P['FlaperonR'], P['FlaperonL'] = wr, wr.mirror('WingL'), fl, fl.mirror('FlaperonL')
     P['RudderR'], P['RudderL'] = rud, rud.mirror('RudderL')
     # ---- tail planes ----
-    sr = Part('StabR', (2.10, 16.55, EZ)); d = math.radians(3)
+    sr = Part('StabR', (2.10, 15.70, EZ)); d = math.radians(3)
     put = lambda x, s, h: (2.10 + (x - 2.10) * cos(d) + h * sin(d), s, EZ - (x - 2.10) * sin(d) + h * cos(d))
-    sl, sb = lambda x: 14.90 + 1.235 * (x - 2.05), lambda x: 17.62 + .46 * (x - 2.05)
-    surface(sr, [(x, sl(x), sb(x)) for x in (2.12, 2.8, 3.6, 4.4, 4.66)] + [(4.84, sl(4.84) + .02, sb(4.84) - .02), (4.985, sl(4.985) + .09, sb(4.985) - .06)], [0] * 7, [1] * 7, put, .020)
+    sl, sb = lambda x: 13.75 + 1.235 * (x - 2.05), lambda x: 17.00 + .42 * (x - 2.05)
+    surface(sr, [(x, sl(x), sb(x)) for x in (2.12, 2.8, 3.6, 4.3, 4.62)] + [(4.70, sl(4.70), sb(4.70) - .04), (4.985, sl(4.985) + .05, sl(4.985) + .30)], [0] * 7, [1] * 7, put, .020)
     P['StabR'], P['StabL'] = sr, sr.mirror('StabL')
 
     # ---- glass ----
@@ -283,6 +293,7 @@ def build():
     g.loft([canopy_ring(s) for s in CS][::-1], 0, closed=False)
     hud = [(-.085, 4.17, .565), (.085, 4.17, .565), (.072, 4.25, .70), (-.072, 4.25, .70)]
     g.add(hud, [(0, 1, 2, 3)], 0); g.add([(x, s + .012, z) for x, s, z in hud], [(3, 2, 1, 0)], 0)
+    for i in (-1, -2, -3, -4, -5, -6, -7, -8): x, s, z = g.v[i]; g.v[i] = (x, s + CK, z)
     P['Glass'] = g
 
     # ---- cockpit ----
@@ -293,8 +304,8 @@ def build():
     for e in (1, -1):      # ledges between the tub and the frame
         q = []
         for s in (4.0, 4.3, 4.7, 5.2, 5.8, 6.4, 7.0, 7.58):
-            t = line([(3.96, .27), (4.4, .35), (5.2, .39), (6.2, .40), (7.58, .38)], s); z1 = line([(3.96, .48), (4.4, .53), (5.2, .58), (6.2, .60), (7.58, .66)], s); wc = table(CANOPY, s)[0]
-            q.append([(e * t, s, z1 + D), (e * (wc - .012), s, half(s, True, wc) + .035)])
+            t = line([(3.96, .27), (4.4, .35), (5.2, .39), (6.2, .40), (7.58, .38)], s); z1 = line([(3.96, .48), (4.4, .53), (5.2, .58), (6.2, .60), (7.58, .66)], s); wc = table(CANOPY, s + CK)[0]
+            q.append([(e * t, s, z1 + D), (e * (wc - .012), s, half(s + CK, True, wc) + .035)])
         c.loft(q[::-1] if e > 0 else q, DARK, closed=False)
     hood = lambda rows: c.loft([[(x, s, z + D) for x, z in ((-w, h - .10), (-w, h * .97), (-w * .55, h + .05), (w * .55, h + .05), (w, h * .97), (w, h - .10))] for s, w, h in rows], DARK, True, True)
     hood(((3.72, .17, .52), (3.92, .28, .62), (4.21, .30, .67)))
@@ -308,6 +319,7 @@ def build():
         c.tube((e * .30, 7.25, .56), (e * .20, 7.60, .92), .022, .016, METAL, 6)
         c.tube((e * .42, 5.70, .48), (e * .475, 6.22, .74), .014, .014, DARK, 5)
     for s, x, z in ((4.61, .27, .80), (4.61, -.27, .80), (4.61, 0, .905)): c.box(x - .06, x + .06, s, s + .02, z - .025, z + .025, METAL)      # mirrors
+    c.v = [(x, s + CK, z) for x, s, z in c.v]
     P['Cockpit'] = c
 
     # ---- nozzles: 12 petals each, the engine of the later F-14 ----
@@ -338,12 +350,12 @@ def build():
             if kind == 'phoenix': phoenix(p, x * e, s, zz)
             else: missile(p, x * e, s, zz, L, q, kind)
     # carriers of the Phoenix
-    for x, s0, s1, z1 in ((.40, 8.8, 11.2, -1.06), (.40, 13.0, 15.5, -.555)):
+    for x, s0, s1, z1 in ((.40, 7.45, 9.85, -1.07), (.40, 11.7, 14.2, -.615)):
         for e in (1, -1):
             b.loft([[(e * x - w, s, z1 - .01), (e * x + w, s, z1 - .01), (e * x + w * 1.4, s, t), (e * x - w * 1.4, s, t)] for s, w, t in ((s0, .02, min(-.2, half(s0, False, x) + .12)), (s0 + .3, .08, min(-.2, half(s0 + .3, False, x) + .12)), (s1 - .3, .08, half(s1 - .3, False, x) + .12), (s1, .02, half(s1, False, x) + .12))], SKIN, True, True)
 
     # ---- landing gear ----
-    ng = Part('GearNose', (0, 5.10, -.95)); w0 = G + .28; NS = 5.15
+    ng = Part('GearNose', (0, 5.10, -.95)); w0 = G + .28; NS = 5.15; NO = -.20
     for e in (1, -1):
         wheel(ng, (e * .19, NS, w0), .28, .17)
         ng.tube((e * .30, NS, w0), (e * .27, NS, w0), .03, .035, STEEL, 6)
@@ -356,6 +368,7 @@ def build():
     for q, c_ in enumerate((-1.24, -1.31)): ng.box(-.05, .05, 5.0, 5.05, c_, c_ + .05, SCREEN)
     ng.tube((0, 5.08, -1.80), (0, 4.42, -1.98), .028, .024, WHITE, 7); ng.box(-.085, .085, 4.34, 4.44, -2.01, -1.95, STEEL)       # bar for the catapult
     for a, c_ in (((0, 5.24, -1.62), (0, 5.42, -1.80)), ((0, 5.42, -1.80), (0, 5.24, -2.02))): ng.tube(a, c_, .026, .020, STEEL, 5)
+    ng.v = [(x, s + NO, z) for x, s, z in ng.v]; ng.pivot = (0, 5.10 + NO, -.95)
     P['GearNose'] = ng
     MS, X, w1 = 12.17, 2.50, G + .47
     mg = Part('GearMainR', (2.12, 12.0, -.25)); u, v = (2.12, 12.0, -.20), (2.27, 12.10, -1.45); hub = (2.31, MS, w1)
@@ -370,27 +383,30 @@ def build():
     for q in range(8):
         a = pi * q / 4; c_ = (MS + .16 * cos(a), w1 + .16 * sin(a)); mg.tube((X + .075, *c_), (X + .095, *c_), .016, .016, STEEL, 3)
     mg.tube((2.16, 11.88, -.3), (2.31, 11.97, -1.45), .012, .012, DARK, 3); mg.tube((2.31, 11.97, -1.45), (2.36, 12.08, w1 + .1), .012, .012, DARK, 3)
+    mg.v = [(x, s + NO, z) for x, s, z in mg.v]; mg.pivot = (2.12, 12.0 + NO, -.25)
     P['GearMainR'], P['GearMainL'] = mg, mg.mirror('GearMainL')
     dn = Part('DoorNoseR', (.24, 5.6, -.96))
     plate(dn, [(.25, 5.25, -.955), (.25, 6.45, -.955), (.36, 6.40, -1.36), (.36, 5.32, -1.36)], (.022, 0, 0), SKIN)
+    dn.v = [(x, s + NO, z) for x, s, z in dn.v]; dn.pivot = (.24, 5.6 + NO, -.96)
     P['DoorNoseR'], P['DoorNoseL'] = dn, dn.mirror('DoorNoseL')
     dm = Part('DoorMainR', (2.02, 11.6, -.9))
-    plate(dm, [(2.03, 10.95, -.62), (2.03, 12.75, -.62), (2.09, 12.65, -1.30), (2.09, 11.10, -1.34)], (.022, 0, 0), SKIN)
+    plate(dm, [(2.08, 10.95, -.62), (2.08, 12.75, -.62), (2.15, 12.65, -1.34), (2.15, 11.10, -1.38)], (.022, 0, 0), SKIN)
     di = Part('x'); plate(di, [(2.62, 11.55, -.16), (2.62, 12.55, -.14), (2.70, 12.50, -.66), (2.70, 11.62, -.66)], (.022, 0, .006), SKIN); dm.join(di)
+    dm.v = [(x, s + NO, z) for x, s, z in dm.v]; dm.pivot = (2.02, 11.6 + NO, -.9)
     P['DoorMainR'], P['DoorMainL'] = dm, dm.mirror('DoorMainL')
     # dark wells
     w = Part('GearWells')
     def well(x0, x1, s0, s1, f, e=1, m=6):
         q = [[(e * (x0 + (x1 - x0) * i / 4), s0 + (s1 - s0) * j / m, f(s0 + (s1 - s0) * j / m, x0 + (x1 - x0) * i / 4) - .007) for i in range(5)] for j in range(m + 1)]
         w.loft(q[::-1] if e > 0 else q, DARK, closed=False)
-    well(-.23, .23, 4.85, 6.45, lambda s, x: half(s, False, abs(x)))
+    well(-.23, .23, 4.65, 6.25, lambda s, x: half(s, False, abs(x)))
     for e in (1, -1):
-        well(2.06, 2.60, 11.0, 12.3, lambda s, x: half(s, False, min(x, line(DECK, s) - .01)), e)
+        well(2.06, 2.55, 10.8, 11.7, lambda s, x: half(s, False, min(x, line(DECK, s) - .01)), e)
         q = []
         for j in range(7):      # opening in the side of the engine
-            s = 11.05 + 1.55 * j / 6; o = tube(s); row = []
+            s = 10.85 + 1.55 * j / 6; o = tube(s); row = []
             for i in range(5):
-                zz = -.22 - .85 * i / 4; xm = max((a[0] + (c_[0] - a[0]) * (zz - a[2]) / (c_[2] - a[2]) for a, c_ in zip(o, o[1:] + o[:1]) if (a[2] - zz) * (c_[2] - zz) <= 0 and a[2] != c_[2]), default=2.0)
+                zz = -.22 - .92 * i / 4; xm = max((a[0] + (c_[0] - a[0]) * (zz - a[2]) / (c_[2] - a[2]) for a, c_ in zip(o, o[1:] + o[:1]) if (a[2] - zz) * (c_[2] - zz) <= 0 and a[2] != c_[2]), default=2.0)
                 row.append((e * (xm + .007), s, zz))
             q.append(row)
         w.loft(q if e > 0 else q[::-1], DARK, closed=False)
