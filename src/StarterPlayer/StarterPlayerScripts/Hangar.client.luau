@@ -566,7 +566,7 @@ end)
 -- ===== the camera =====
 -- turn (degrees, 0 = from the entrance), up, distance, along = the middle of the view, studs to the nose
 type View = { turn: number, up: number, far: number, along: number, high: number, fov: number }
-local SHOP: View = { turn = -8, up = 5, far = 69, along = 0, high = 7, fov = 32 }
+local SHOP: View = { turn = -8, up = 6, far = 54, along = 0, high = 5, fov = 32 }
 local VIEWS: { [string]: View } = {
 	Skin = { turn = 6, up = 10, far = 64, along = 0, high = 2.2, fov = 27 },
 	Sticker = { turn = -2, up = 8, far = 55, along = 3, high = 2.2, fov = 27 },

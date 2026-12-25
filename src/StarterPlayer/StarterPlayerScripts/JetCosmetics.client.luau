@@ -3,6 +3,7 @@
 -- Everything is made by every client for itself, from the player attributes "Wear" .. slot.
 -- The jet behind the start menu shows the look of this player. The jet in the hangar of the shop
 -- also tries on what is not bought yet: its attributes "Try" .. slot; "ShowTrail" = flames at the nozzles.
+local ContentProvider = game:GetService("ContentProvider")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
@@ -133,7 +134,7 @@ local function addFlames(body2: BasePart, toMiddle: CFrame, id: string, into: Fo
 	end
 end
 
-type Dressed = { key: string, folder: Folder?, made: { Instance }, painted: { [BasePart]: { Usual: SurfaceAppearance?, New: SurfaceAppearance } }, old: { [BasePart]: { Color: Color3, Reflectance: number, Transparency: number, Material: Enum.Material } } }
+type Dressed = { key: string, wish: string, since: number, folder: Folder?, made: { Instance }, painted: { [BasePart]: { Usual: SurfaceAppearance?, New: SurfaceAppearance } }, old: { [BasePart]: { Color: Color3, Reflectance: number, Transparency: number, Material: Enum.Material } } }
 local dressed: { [Instance]: Dressed } = {}
 
 local function undress(state: Dressed)
@@ -169,6 +170,25 @@ local function paint(state: Dressed, part: BasePart, look: SurfaceAppearance)
 	state.painted[part] = { Usual = usual, New = new }
 end
 
+-- The pictures of a skin are big: they are downloaded while the hangar is open, by a tiny part inside the
+-- jet for each skin. Until they are here the jet keeps its look (not longer than PATIENCE seconds).
+local PATIENCE = 15
+local function warm(jet: PVInstance, plane: Planes.Plane)
+	if not plane.Skins or jet:FindFirstChild("Warm") then
+		return
+	end
+	local shelf = pieces:WaitForChild(plane.Id)
+	local folder = Instance.new("Folder")
+	folder.Name = "Warm"
+	for _, look in shelf:WaitForChild("Paint"):GetChildren() do
+		local bit = (shelf:WaitForChild("Emblem") :: MeshPart):Clone()
+		bit.Size, bit.CFrame, bit.Anchored = Vector3.one * 0.2, jet:GetPivot(), true
+		look:Clone().Parent = bit
+		bit.Parent = folder
+	end
+	folder.Parent = jet
+end
+
 local function dress(jet: Instance, visual: Instance, owner: Player)
 	local wear: { [string]: Catalog.Item } = {}
 	local count = 0 -- parts may arrive later than the jet
@@ -195,6 +215,15 @@ local function dress(jet: Instance, visual: Instance, owner: Player)
 		return
 	end
 	local plane = Planes.Kind(jet)
+	local picture = if wear.Skin and plane.Skins then plane.Skins[wear.Skin.Id] else nil
+	if state and picture then
+		if state.wish ~= key then
+			state.wish, state.since = key, os.clock()
+		end
+		if ContentProvider:GetAssetFetchStatus(picture) ~= Enum.AssetFetchStatus.Success and os.clock() - state.since < PATIENCE then
+			return
+		end
+	end
 	-- the part everything is measured from, and the way from it to the middle of the jet
 	local body2 = visual:FindFirstChild(if plane.Item then "Body" else "Body2") :: BasePart?
 	if not body2 then
@@ -202,7 +231,7 @@ local function dress(jet: Instance, visual: Instance, owner: Player)
 	end
 	local toMiddle = if plane.Item then body2:GetAttribute("ToMiddle") :: CFrame else FROM_BODY2
 	if not state then
-		state = { key = "", folder = nil, made = {}, painted = {}, old = {} }
+		state = { key = "", wish = "", since = 0, folder = nil, made = {}, painted = {}, old = {} }
 		dressed[jet] = state
 	end
 	undress(state)
@@ -397,6 +426,9 @@ while true do
 		local mine = room and room:FindFirstChild(plane.Model)
 		if mine then
 			dress(mine, mine, player)
+			if mine:IsA("PVInstance") then
+				warm(mine, plane)
+			end
 		end
 	end
 	for jet in dressed do

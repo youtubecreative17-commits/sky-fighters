@@ -9,9 +9,10 @@ export type Plane = {
 	Id: string, Item: string?, Title: string, Text: string, Template: string, Model: string,
 	Nozzles: { Vector3 }, -- where the trails begin, studs from the middle of the jet
 	Pins: { [string]: Vector3 }?, -- the parts to tap in the hangar
-	-- ShopCatalog ids of the skins for a plane that is painted on its own parts. The pictures are
-	-- ReplicatedStorage.JetCosmetics.<Id>.Paint.<ShopCatalog id>; the usual grey is on the parts of the models.
-	Skins: { [string]: boolean }?,
+	-- Skins of a plane that is painted on its own parts: ShopCatalog id -> its colour picture, the same as in
+	-- ReplicatedStorage.JetCosmetics.<Id>.Paint.<ShopCatalog id>, where scripts may not read it.
+	-- The usual grey is on the parts of the models.
+	Skins: { [string]: string }?,
 	Mark: { [string]: Color3 }?, -- colour of the falcon on the fin; a skin that is not here has none
 	Cards: { [string]: number }?, CardImage: string?, -- pictures for the shop: cells of 256 x 128, two in a row
 	EmblemText: string?,
@@ -35,13 +36,15 @@ PlaneConfig.Planes = {
 			Emblem = Vector3.new(-0.2, 3, 9.7), Trail = Vector3.new(-0.9, -0.5, 12.2),
 		},
 		Skins = {
-			skin_crimson = true, skin_arctic = true, skin_neon = true, skin_tiger = true, skin_storm = true, skin_shark = true, skin_desert = true, skin_digital = true, skin_blackout = true,
+			skin_crimson = "rbxassetid://133673996745725", skin_arctic = "rbxassetid://79889247672640", skin_neon = "rbxassetid://118719086926029",
+			skin_tiger = "rbxassetid://89332246677714", skin_storm = "rbxassetid://92144266403382", skin_shark = "rbxassetid://111838432225125",
+			skin_desert = "rbxassetid://134954635660077", skin_digital = "rbxassetid://75175724687530", skin_blackout = "rbxassetid://135613906877085",
 		},
 		Mark = {
-			usual = hex("2b323b"), skin_desert = hex("40301f"), skin_digital = hex("1f262e"), skin_blackout = hex("8a9097"),
+			skin_desert = hex("40301f"), skin_digital = hex("1f262e"), skin_blackout = hex("8a9097"),
 			skin_arctic = hex("1d3a47"), skin_neon = hex("22e6e0"), skin_shark = hex("262e35"),
 		},
-		CardImage = "rbxassetid://116841230642259",
+		CardImage = "rbxassetid://134765815238743",
 		Cards = {
 			skin_crimson = 0, skin_arctic = 1, skin_neon = 2, skin_tiger = 3, skin_storm = 4, skin_shark = 5, skin_desert = 6, skin_digital = 7, skin_blackout = 8, plane_f16 = 9,
 		},
