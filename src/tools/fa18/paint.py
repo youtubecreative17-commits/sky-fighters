@@ -164,6 +164,11 @@ class Jet(p16.Jet):
         deck = self.fus & (self.s > 3.36) & (self.s < 8.0) & (self.ax < w - .035) & (self.nz > .1) & (self.z > .4) & (self.z < .97) & ~((self.nz < .8) & (self.ax > .3) & (self.s < 7.2))
         return np.clip(mix(c, col('17191c'), deck * .92), 0, 1)
 
+    def decal(self, c, img, color, where, u, v, k=1.0):
+        keep, self.fine = self.fine, self.fine * .82 + .06        # the signs of this jet are less worn, so the number can be read
+        c = super().decal(c, img, color, where, u, v, k); self.fine = keep
+        return c
+
     def signs(self, c, ink, light, number='123', band=None, big=.9, **_):
         x, s, z, h, ax = self.x, self.s, self.z, self.h, self.ax
         right = self.nx > 0
@@ -210,6 +215,17 @@ class Jet(p16.Jet):
         return np.where((tip & (x > 0))[:, None], col('17a34a')[None], c)
 
 
+# glowing lines: (view, points, width); top = (|x|, s), fin = (s, height along the fin)
+GLOW = {
+    'crimson': {'E8202A': [('top', [(2.1, 9.0), (3.6, 10.55), (3.3, 10.9), (5.2, 11.6)], .10), ('top', [(4.2, 10.3), (5.5, 10.95), (5.85, 11.7)], .065), ('top', [(.34, 8.4), (.62, 9.6), (.40, 10.9), (.55, 12.3)], .075),
+                           ('top', [(1.6, 14.3), (2.8, 15.4), (3.6, 16.9)], .075), ('fin', [(13.4, .35), (14.6, 1.05), (14.4, 1.25), (15.7, 2.0)], .075)]},
+    'neon': {'22E6E0': [('top', [(2.05, 8.75), (5.95, 10.95), (5.95, 11.85)], .095), ('top', [(.42, 8.3), (.50, 10.4), (.50, 12.4)], .075), ('top', [(1.6, 14.25), (3.9, 16.25), (3.9, 17.2)], .075), ('fin', [(13.25, .35), (15.0, 2.05), (15.9, 2.05)], .085)],
+             'FF3BD0': [('top', [(2.3, 9.7), (4.6, 10.95), (4.6, 11.5)], .07), ('top', [(3.1, 10.5), (3.1, 11.4)], .055)]},
+    'storm': {'BFE4FF': [('top', bolt((2.05, 9.0), (5.9, 11.7), 8, .32, 1), .10), ('top', bolt((3.8, 10.2), (4.8, 12.3), 4, .22, 2), .06), ('top', bolt((2.7, 9.7), (2.4, 12.4), 5, .22, 3), .06), ('top', bolt((.36, 8.3), (.50, 12.4), 9, .12, 5), .07),
+                         ('top', bolt((1.6, 14.2), (3.8, 17.1), 5, .18, 6), .065), ('fin', bolt((13.4, .35), (15.9, 2.1), 5, .17, 7), .075), ('fin', bolt((14.6, 1.2), (15.9, 1.0), 3, .11, 8), .05)]},
+}
+
+
 def skin(J, name):
     x, s, z, ax, n = J.x, J.s, J.z, J.ax, len(J.x)
     solid = lambda h: np.tile(col(h), (n, 1))
@@ -220,8 +236,68 @@ def skin(J, name):
         a, b = J.blobs((.50, .60), sh=3, k=.62); d = J.blobs((.40,), sh=17)[0]
         c = mix(solid('858e97'), col('5f6974'), a); c = mix(c, col('4d5763'), b * .9); c = mix(c, col('929aa2'), (1 - d) * .8)
         c = mix(c, col('858d95'), belly * .85); c = mix(c, col('656c74'), nose * .9)
+    elif name == 'crimson':
+        f, g = J.fbm(.95, 4, 3), J.fbm(1.0, 4, 20)
+        c = mix(solid('23262b'), col('15171b'), step(.45, .6, f)); c = mix(c, col('6e1018'), step(.585, .62, g) * .85)
+        c = mix(c, col('8e141c'), (J.wing & (ax > 5.55)) * 1.); c = mix(c, col('7d1219'), (J.fin & (J.h > 2.10)) * 1.); c = mix(c, col('101114'), nose * 1.)
+        ink, light, args = 'b9bcc0', '2a2c30', dict(band='c01824')
+    elif name == 'arctic':
+        p = .30; qx, qs, qz = [(np.floor(q / p) + .5) * p for q in (x, s, z)]
+        f = _fbm((qx * .6 + 60).astype(np.float32), (qs * .5 + 50).astype(np.float32), (qz * .6 + 50).astype(np.float32), 3, H)
+        f = f + .11 * (H[(np.floor(x / p).astype(int) * 73856093 ^ np.floor(s / p).astype(int) * 19349663 ^ np.floor(z / p).astype(int) * 83492791) & 65535] - .5)
+        c = solid('d9e2e6')
+        for h, q in (('9fb9c4', .46), ('4f8494', .53), ('2f5b6b', .61)): c = mix(c, col(h), (f > q) * 1.)
+        c = mix(c, col('dfe7ea'), belly * .9); c = mix(c, col('4b5f69'), nose * .9)
+        ink, light = '1d3a47', 'eef3f5'
+    elif name == 'neon':
+        c = mix(solid('4a1670'), col('2c0d4d'), step(8, 16.5, s) * .8); c = mix(c, col('8a1f9c'), (1 - step(.8, 2.8, s)) * J.fus * .9)
+        g = np.maximum(np.abs((x / .6) % 1 - .5), np.abs((s / .6) % 1 - .5))
+        c = mix(c, col('a33fd0'), step(.462, .485, g) * ((J.wing | J.stab) & (J.nz > .3)) * .7)
+        c = mix(c, col('1fb9c0'), (J.fus & J.up & (ax < .16) & (s > 8.1)) * .85)
+        ink, light, args, fin = 'e9c8ff', '2a0c45', dict(band='ff3bd0'), dict(wear=.55, metal='a080c0')
+    elif name == 'tiger':
+        w1 = J.fbm(.8, 3); t = np.sin((s + (ax + np.abs(z) * .9) * .55) * 5.0 + w1 * 9 + np.sign(x) * .6); tp = J.fbm(1.6, 3, 9)
+        c = mix(solid('d9791c'), col('f0b545'), step(.35, .75, J.fbm(.7, 3, 4))); c = mix(c, col('c25a12'), (J.wing | J.stab) * step(2, 6, ax) * .6)
+        c = mix(c, col('eadfc6'), belly * .85); c = mix(c, col('ecdcb6'), J.fin * step(1.9, 2.7, J.h) * .8)
+        c = mix(c, col('16130f'), step(-.05, .18, t - .35 - (tp - .5) * 1.6)); c = mix(c, col('1a1613'), nose * 1.)
+        ink, light, args = '16130f', 'f3e6c4', dict(big=.0)
+    elif name == 'storm':
+        f = J.fbm(.55, 5, 2); c = mix(solid('101a2c'), col('3f5878'), step(.42, .66, f)); c = mix(c, col('7e97b4'), step(.60, .76, f) * .7)
+        ink, light, fin = 'c4d6ea', '1a2740', dict(wear=.7, metal='8a9ab0')
+    elif name == 'shark':
+        c = mix(solid('5d6b76'), col('4b5862'), step(.45, .6, J.fbm(.7, 3, 9)))
+        b = -.22 + .08 * np.sin(s * 1.3) + .16 * (J.warp - .5)
+        c = mix(c, col('c9d2d6'), ((J.fus & (z < b) & (np.abs(J.nz) < .8)) | (J.nz < -.3) & ~J.fin | J.tank & (z < -.92)) * 1.)
+        for m in (J.fin & (J.h > 2.16), J.wing & (ax > 5.60)): c = mix(c, col('b3202a'), m * 1.)
+        for m in (J.fin & (J.h > 2.09) & (J.h < 2.16), J.wing & (ax > 5.53) & (ax < 5.60)): c = mix(c, col('eef1f2'), m * 1.)
+        c = teeth(J, c)
+        ink, light, args = '262e35', 'eef1f2', dict(band='b3202a')
     c = J.signs(c.astype(np.float32), ink, light, **args)
-    return J.shade(J.finish(c, **fin))
+    c = J.finish(c, **fin)
+    for color, ls in GLOW.get(name, {}).items():
+        for view, pts, w in ls:
+            if view == 'top': d = dist(pts, ax, s); m = (J.nz > .3) & ~J.fin & ~J.tank & ~J.pyl & (z > -.45)
+            else: d = dist(pts, s, J.h); m = J.fin
+            c = mix(c, col(color), .5 * np.exp(-(np.maximum(d - w / 2, 0) / .16)**1.2) * m)
+            c = mix(c, col(color) * 1.15, (1 - step(w * .35, w * .5, d)) * m)
+    return J.shade(c)
+
+
+def teeth(J, c):
+    """the jaws of a shark and an eye on the nose"""
+    x, s, z = J.x, J.s, J.z
+    m = J.fus & (np.abs(J.nx) > .12) & (s < 4)
+    S0, S1 = .62, 2.75
+    t = np.clip((s - S0) / (S1 - S0), 0, 1); mid = -.44 - .10 * t**.8 + .10 * t**3
+    w = .15 * np.maximum(np.sin(t * math.pi), 0)**.5 * (1 - .2 * t); d = np.abs(z - mid); q = m & (s > S0) & (s < S1)
+    c = np.where((q & (d < w))[:, None], col('5a0c12')[None], c)
+    saw = np.abs(((s - S0) / .155) % 1 - .5) * 2
+    c = np.where((q & (d < w) & (d > w - .085 * (1 - saw)**.8))[:, None], col('f2f1ea')[None], c)
+    c = np.where((q & (d >= w) & (d < w + .018))[:, None], col('1a1c1f')[None], c)
+    e = np.hypot((s - 1.55) / 1.35, z + .16 + (s - 1.55) * .12); ms = J.fus & (np.abs(J.nx) > .3); lid = z < -.095
+    for r0, r1, h in ((0, .082, 'f2f1ea'), (0, .046, 'b3202a'), (0, .02, '0c0c0c'), (.079, .097, '1a1c1f')):
+        c = np.where((ms & (e >= r0) & (e < r1) & lid)[:, None], col(h)[None], c)
+    return c
 
 
 def detail():
