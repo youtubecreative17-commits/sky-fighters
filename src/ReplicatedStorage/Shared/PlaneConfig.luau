@@ -1,7 +1,7 @@
 --!strict
 -- The planes a player can fly. Which one: the player attribute "WearPlane" = the id of the thing in
 -- ShopCatalog (nil = the first plane). Rockets, Bombs and Rail1.. (where the rockets leave) are
--- attributes of the template in ServerStorage; the price is in ShopCatalog.
+-- attributes of the template in ServerStorage, also Pylon1.. (where the bombs leave); the price is in ShopCatalog.
 -- Model = ReplicatedStorage.Hangar.<Model>, its attributes Rockets, Bombs, Health are shown in the hangar.
 local PlaneConfig = {}
 
@@ -60,6 +60,18 @@ PlaneConfig.Planes = {
 			skin_crimson = 0, skin_arctic = 1, skin_neon = 2, skin_tiger = 3, skin_storm = 4, skin_shark = 5, skin_desert = 6, skin_digital = 7, skin_blackout = 8, plane_f16 = 9,
 		},
 		EmblemText = "На киле с двух сторон",
+	},
+	A10 = {
+		Id = "A10", Item = "plane_a10", Title = "A-10", Text = "Штурмовик с большой пушкой", Template = "JetTemplate_A10", Model = "A10",
+		Nozzles = { Vector3.new(-2.6, 0.7, 9.7), Vector3.new(2.6, 0.7, 9.7) },
+		Pins = {
+			Sticker = Vector3.new(-1, -1.2, -10.4), Skin = Vector3.new(-8, -1, 0), Canopy = Vector3.new(0, 1.9, -8),
+			Emblem = Vector3.new(-4, 0.8, 5.8), Trail = Vector3.new(-2.6, 0.7, 9.6),
+		},
+		Skins = {}, -- none yet: the hangar says so
+		CardImage = "CARD_A10",
+		Cards = { plane_a10 = 0, canopy_gold = 1 },
+		EmblemText = "На двигателях с двух сторон",
 	},
 } :: { [string]: Plane }
 

@@ -1,6 +1,7 @@
 --!strict
 -- Moving parts of the planes (attribute "Plane" on the jet): the control surfaces follow the turning
--- of the jet, the landing gear folds, the nozzles get narrower, a fired rocket or a dropped bomb is gone.
+-- of the jet, the landing gear folds, the nozzles get narrower, fans and the gun turn, a fired rocket or
+-- a dropped bomb is gone. A piece moves around the axes of its Motor6D "Hinge": X = up and down.
 -- Every client moves the parts for itself, nothing is sent.
 local ContentProvider = game:GetService("ContentProvider")
 local Players = game:GetService("Players")
@@ -14,20 +15,45 @@ local mine = "Jet_" .. player.UserId
 local SEEN = 900 -- studs; the surfaces of a jet farther than this do not move
 local GEAR_TIME = 1.3 -- seconds
 local rad = math.rad
--- the folded legs of every plane: minus = the leg goes back, plus = forward
-local LEGS: { [string]: { [string]: number } } = {
-	F16 = { GearNose = -rad(96), GearMainL = rad(88), GearMainR = rad(88) },
-	F18 = { GearNose = -rad(96), GearMainL = -rad(88), GearMainR = -rad(88) },
+-- What is special about a plane. Pieces that it does not have are left out by themselves.
+type Kind = {
+	Legs: { [string]: number }, -- the folded legs: minus = the leg goes back, plus = forward
+	Elevators: boolean?, -- Stab* are only the back edge of the tail: they do not help to roll
+	Smoke: boolean?, -- no afterburner: at full power light smoke instead of the flame
 }
+local KINDS: { [string]: Kind } = {
+	F16 = { Legs = { GearNose = -rad(96), GearMainL = rad(88), GearMainR = rad(88) } },
+	F18 = { Legs = { GearNose = -rad(96), GearMainL = -rad(88), GearMainR = -rad(88) } },
+	-- its main wheels have no attribute Wheels: half of them stays outside in flight, as on the real jet
+	A10 = { Legs = { GearNose = rad(96), GearMainL = rad(98), GearMainR = rad(98) }, Elevators = true, Smoke = true },
+}
+local SPIN = 350 -- studs; fans and guns farther than this do not turn
 
 type State = {
 	jet: Model, root: BasePart, owner: Player?, own: boolean,
 	hinges: { [string]: Motor6D }, now: { [string]: number },
-	legs: { [string]: number }, wheels: { BasePart }, load: { [string]: { BasePart } }, left: { [string]: number }, -- load: Rockets, Bombs
+	kind: Kind, wheels: { BasePart }, load: { [string]: { BasePart } }, left: { [string]: number }, -- load: Rockets, Bombs
 	nozzles: { [BasePart]: Vector3 }, narrow: number, -- the whole size of each nozzle
+	spinning: { [string]: number }, gun: number, smoke: { ParticleEmitter }, -- spinning: the angle of Fan* and Gun; gun: how fast it turns, 0..1
 	pitch: number, roll: number, yaw: number, gear: number, shown: boolean?,
 }
 local states: { [Model]: State } = {}
+
+local function smoke(root: BasePart, at: Vector3): ParticleEmitter
+	local a, fx = Instance.new("Attachment"), Instance.new("ParticleEmitter")
+	a.Name, a.Position = "PowerSmoke", at
+	fx.Texture = "rbxasset://textures/particles/smoke_main.dds"
+	fx.Color, fx.LightInfluence = ColorSequence.new(Color3.fromRGB(96, 94, 90)), 1
+	fx.Size = NumberSequence.new(1.2, 4.5)
+	fx.Transparency = NumberSequence.new(0.72, 1)
+	fx.Lifetime, fx.Rate, fx.Speed = NumberRange.new(0.4, 0.7), 40, NumberRange.new(45, 60)
+	fx.EmissionDirection, fx.SpreadAngle, fx.VelocityInheritance = Enum.NormalId.Back, Vector2.new(3, 3), 0.85
+	fx.Rotation, fx.RotSpeed = NumberRange.new(0, 360), NumberRange.new(-50, 50)
+	fx.Enabled = false
+	fx.Parent = a
+	a.Parent = root
+	return fx
+end
 
 local function make(jet: Model): State?
 	local visual, root = jet:FindFirstChild("Visual"), jet.PrimaryPart
@@ -35,9 +61,12 @@ local function make(jet: Model): State?
 		return nil -- the parts have not arrived yet
 	end
 	local id = jet:GetAttribute("OwnerUserId")
+	local plane = Planes.Kind(jet)
+	local kind = KINDS[plane.Id] or { Legs = {} }
 	local s: State = {
 		jet = jet, root = root, owner = if typeof(id) == "number" then Players:GetPlayerByUserId(id) else nil, own = jet.Name == mine,
-		hinges = {}, now = {}, legs = LEGS[Planes.Kind(jet).Id] or {}, wheels = {}, load = { Rockets = {}, Bombs = {} }, left = {}, nozzles = {}, narrow = 1,
+		hinges = {}, now = {}, kind = kind, wheels = {}, load = { Rockets = {}, Bombs = {} }, left = {}, nozzles = {}, narrow = 1,
+		spinning = {}, gun = 0, smoke = {},
 		pitch = 0, roll = 0, yaw = 0, gear = if jet.Parent and jet.Parent.Name == "ParkedJets" then 1 else 0, shown = nil,
 	}
 	for _, p in visual:GetChildren() do
@@ -47,6 +76,9 @@ local function make(jet: Model): State?
 		local hinge = p:FindFirstChild("Hinge")
 		if hinge and hinge:IsA("Motor6D") then
 			s.hinges[p.Name] = hinge
+			if p.Name == "Gun" or string.match(p.Name, "^Fan") then
+				s.spinning[p.Name] = 0
+			end
 		end
 		if p:GetAttribute("Wheels") then
 			table.insert(s.wheels, p)
@@ -58,6 +90,9 @@ local function make(jet: Model): State?
 		elseif string.match(p.Name, "^Nozzle[LR]?$") then
 			s.nozzles[p] = p.Size
 		end
+	end
+	for _, at in if kind.Smoke then plane.Nozzles else {} do
+		table.insert(s.smoke, smoke(root, at))
 	end
 	return s
 end
@@ -81,15 +116,16 @@ local function move(s: State, dt: number)
 		s.gear += math.clamp(goal - s.gear, -dt / GEAR_TIME, dt / GEAR_TIME)
 	end
 	local shown = s.gear > 0
-	if s.shown ~= shown then
+	local changed = s.shown ~= shown
+	if changed then
 		s.shown = shown
 		for _, p in s.wheels do
 			p.Transparency = if shown then 0 else 1
 		end
 	end
-	if shown then
+	if shown or changed then
 		local k = s.gear * s.gear * (3 - 2 * s.gear)
-		for name, folded in s.legs do
+		for name, folded in s.kind.Legs do
 			turn(s, name, folded * (1 - k))
 		end
 	end
@@ -107,8 +143,27 @@ local function move(s: State, dt: number)
 	end
 
 	local camera = workspace.CurrentCamera
-	if not s.own and camera and (camera.CFrame.Position - s.root.Position).Magnitude > SEEN then
+	local far = if s.own or not camera then 0 else (camera.CFrame.Position - s.root.Position).Magnitude
+	if far > SEEN then
 		return
+	end
+	local burner = s.jet:GetAttribute("Burner") or s.jet:GetAttribute("Afterburner")
+	for _, fx in s.smoke do
+		if fx.Enabled ~= (burner ~= nil and burner ~= false) then
+			fx.Enabled = not fx.Enabled
+		end
+	end
+	if far < SPIN and next(s.spinning) then
+		s.gun += ((if s.jet:GetAttribute("Firing") then 1 else 0) - s.gun) * (1 - math.exp(-dt * 7))
+		local power = if burner then 1.35 elseif s.own then (s.jet:GetAttribute("Throttle") or 0) :: number else 0.7
+		for name, angle in s.spinning do
+			local rate = if name == "Gun" then 34 * s.gun else 9 + 13 * power -- radians a second
+			if rate > 0.3 then
+				angle = (angle + rate * dt) % (2 * math.pi)
+				s.spinning[name] = angle
+				s.hinges[name].Transform = CFrame.Angles(0, 0, angle)
+			end
+		end
 	end
 	-- control surfaces: what the pilot must be doing for the jet to turn like this
 	local spin = s.root.CFrame:VectorToObjectSpace(s.root.AssemblyAngularVelocity)
@@ -118,18 +173,23 @@ local function move(s: State, dt: number)
 	s.yaw += (math.clamp(spin.Y, -1, 1) - s.yaw) * smooth
 	local pitch, roll = -s.pitch * 0.32, s.roll * 0.16
 	local droop = s.gear * 0.3
-	turn(s, "StabL", pitch - roll * 0.6)
-	turn(s, "StabR", pitch + roll * 0.6)
+	local mix = if s.kind.Elevators then 0 else roll * 0.6
+	turn(s, "StabL", pitch - mix)
+	turn(s, "StabR", pitch + mix)
+	for _, name in { "FlapInL", "FlapInR", "FlapOutL", "FlapOutR" } do -- only down, with the wheels
+		turn(s, name, droop)
+	end
 	turn(s, "FlaperonL", droop - roll)
 	turn(s, "FlaperonR", droop + roll)
-	turn(s, "AileronL", droop * 0.5 - roll)
-	turn(s, "AileronR", droop * 0.5 + roll)
+	local low = if s.hinges.FlapInL then 0 else droop * 0.5 -- with flaps of their own the ailerons stay level
+	turn(s, "AileronL", low - roll)
+	turn(s, "AileronR", low + roll)
 	for _, name in { "Rudder", "RudderL", "RudderR" } do
 		turn(s, name, -s.yaw * 0.4, true)
 	end
 
 	local want = 0.9
-	if s.jet:GetAttribute("Burner") or s.jet:GetAttribute("Afterburner") then
+	if burner then
 		want = 1
 	elseif s.own then
 		want = 1 - 0.14 * math.clamp((s.jet:GetAttribute("Throttle") or 0) :: number, 0, 1)
