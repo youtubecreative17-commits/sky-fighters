@@ -9,9 +9,10 @@ export type Item = {
 	Image: string, Cell: number?, -- Cell: place in a sheet of 512 x 256 pictures, two in a row
 	Texture: string?, TextureA: string?, -- TextureA: for the other side, where a picture may not be mirrored
 	Glow: { [string]: Color3 }?, Dark: Color3?, Parts: { string }?,
+	Only: string?, -- only for this plane (PlaneConfig); its pictures are there
 }
 
-local SKINS, TRAILS, SETS = "rbxassetid://111682460854004", "rbxassetid://102780590303115", "rbxassetid://97991766888012"
+local SKINS, TRAILS, SETS = "rbxassetid://111682460854004", "rbxassetid://102780590303115", "rbxassetid://76474472964853"
 local rgb = Color3.fromRGB
 ShopCatalog.Discount = 0.25 -- bundles
 
@@ -24,6 +25,9 @@ ShopCatalog.Tabs = {
 			{ Id = "skin_tiger", Slot = "Skin", Title = "Золотой тигр", Short = "Тигр", Text = "Чёрные полосы на золоте", Price = 25000, Image = SKINS, Cell = 3, Texture = "rbxassetid://79331947102238", Dark = rgb(29, 24, 18) },
 			{ Id = "skin_storm", Slot = "Skin", Title = "Грозовой фронт", Short = "Гроза", Text = "Тучи и светящиеся молнии", Price = 30000, Image = SKINS, Cell = 4, Texture = "rbxassetid://127160833934506", Dark = rgb(12, 20, 32), Glow = { Glow_storm = rgb(214, 239, 255) } },
 			{ Id = "skin_shark", Slot = "Skin", Title = "Акула глубин", Short = "Акула", Text = "Морской серый и красные кончики", Price = 20000, Image = SKINS, Cell = 5, Texture = "rbxassetid://114114183288076", Dark = rgb(48, 56, 62) },
+			{ Id = "skin_desert", Slot = "Skin", Title = "Пустыня", Text = "Песочный камуфляж", Price = 20000, Image = "", Only = "F16" },
+			{ Id = "skin_digital", Slot = "Skin", Title = "Цифровой", Text = "Серый цифровой камуфляж", Price = 20000, Image = "", Only = "F16" },
+			{ Id = "skin_blackout", Slot = "Skin", Title = "Чёрный", Text = "Чёрный матовый", Price = 20000, Image = "", Only = "F16" },
 		},
 	},
 	{
@@ -62,6 +66,11 @@ ShopCatalog.Tabs = {
 			{ Id = "set_ice", Slot = "Set", Title = "Ледяной набор", Short = "Ледяной", Text = "Арктический фантом, Мороз, Сокол", Price = 0, Image = SETS, Cell = 1, Parts = { "skin_arctic", "trail_frost", "emblem_falcon" } },
 			{ Id = "set_neon", Slot = "Set", Title = "Неоновый набор", Short = "Неоновый", Text = "Неоновый импульс, Космос, Дракон", Price = 0, Image = SETS, Cell = 2, Parts = { "skin_neon", "trail_cosmic", "emblem_dragon" } },
 			{ Id = "set_gold", Slot = "Set", Title = "Золотой набор", Short = "Золотой", Text = "Золотой тигр, Золотой поток, Корона", Price = 0, Image = SETS, Cell = 3, Parts = { "skin_tiger", "trail_golden", "emblem_crown" } },
+		},
+	},
+	{
+		Id = "Plane", Title = "Самолёты", Items = {
+			{ Id = "plane_f16", Slot = "Plane", Title = "F-16", Text = "Лёгкий истребитель с одним мотором", Price = 40000, Image = "" },
 		},
 	},
 	{ Id = "Up", Title = "Улучшения", Items = {} },
