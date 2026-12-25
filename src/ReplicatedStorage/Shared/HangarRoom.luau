@@ -8,12 +8,14 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local HangarRoom = {}
 local ORIGIN = CFrame.new(-1844, 1500, 2562)
 HangarRoom.Front = CFrame.new(4, 0, 6) * CFrame.Angles(0, math.pi - 0.75, 0) -- the chosen jet
-HangarRoom.Back = {
+HangarRoom.Back = { -- one place for every plane in Hangar.PLANES but the chosen one
 	CFrame.new(-16, 0, -46) * CFrame.Angles(0, math.pi - 0.6, 0),
 	CFrame.new(18, 0, -60) * CFrame.Angles(0, math.pi - 0.6, 0),
 	CFrame.new(48, 0, -34) * CFrame.Angles(0, math.pi - 0.9, 0),
 	CFrame.new(76, 0, -64) * CFrame.Angles(0, math.pi - 0.7, 0),
 	CFrame.new(-56, 0, -62) * CFrame.Angles(0, math.pi - 0.5, 0),
+	CFrame.new(-82, 0, -24) * CFrame.Angles(0, math.pi - 0.4, 0),
+	CFrame.new(84, 0, -20) * CFrame.Angles(0, math.pi - 0.9, 0),
 }
 local HALF_X, BACK, FRONT, HIGH = 104, -92, 98, 42
 local rgb = Color3.fromRGB
