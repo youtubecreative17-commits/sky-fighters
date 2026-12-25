@@ -5,7 +5,7 @@ shadows, `paint.py` paint, `render.py` pictures.
 
     python3 build.py OUT; python3 bake.py OUT Paint 4096; python3 bake.py OUT Detail 2048
     python3 paint.py OUT surface grey crimson arctic neon tiger storm shark; python3 paint.py OUT detail
-    python3 glow.py OUT; python3 patches.py OUT; python3 export.py OUT; python3 lite.py OUT; python3 cards.py OUT
+    python3 glow.py OUT; python3 patches.py OUT; python3 export.py OUT; python3 lite.py OUT; python3 cards.py OUT; python3 sets.py OUT TEX   (TEX = emblems and trail pictures of the skins, /mnt/project-files/skins/tex)
     python3 render.py OUT picture.png '{"scene":"ground"}'
 
 - 29 pieces, one piece must stay under 20000 triangles (Body is close to it). 4 rockets, 2 bombs (`Bomb1`, `Bomb2`), 2 tanks.

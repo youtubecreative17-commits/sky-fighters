@@ -1,5 +1,5 @@
 """python3 render.py <out dir> <picture.png> '<json>'
-json: skin, cam [x,y,z] and look [x,y,z] in studs (nose = +y), lens, gear 0/1, roll/pitch/bank of the jet, stick (moves the control surfaces), rockets, flame, scene ground|sky|studio, clear 1 = no background, gold 1 = golden canopy, size, samples"""
+json: skin, cam [x,y,z] and look [x,y,z] in studs (nose = +y), lens, gear 0/1, roll/pitch/bank of the jet, stick (moves the control surfaces), rockets, flame, scene ground|sky|studio, clear 1 = no background, gold 1 = golden canopy, emblem = picture for the fins, size, samples"""
 import bpy, sys, os, math, json
 from mathutils import Vector, Matrix
 sys.path.insert(0, __file__.rsplit('/', 1)[0] or '.')
@@ -87,6 +87,12 @@ if os.path.exists(gp):
         me = bpy.data.meshes.new('gl'); me.from_pydata(v, [], f); q = bpy.data.objects.new('gl', me); sc.collection.objects.link(q); q.parent = jet
         mt = bpy.data.materials.new('gl'); mt.use_nodes = True; b = mt.node_tree.nodes['Principled BSDF']; c = [(int(color[i:i + 2], 16) / 255)**2.2 for i in (0, 2, 4)]
         b.inputs['Emission Color'].default_value = (*c, 1); b.inputs['Emission Strength'].default_value = 1.6; b.inputs['Base Color'].default_value = (*c, 1); me.materials.append(mt)
+if G('emblem', ''):
+    bpy.ops.import_scene.gltf(filepath=OUT + '/SF_FA18_patches.glb')
+    for q in list(bpy.context.selected_objects):
+        if q.name != 'Emblem': bpy.data.objects.remove(q); continue
+        q.parent = jet; m = bpy.data.materials.new('em'); m.use_nodes = True; t = m.node_tree; i = t.nodes.new('ShaderNodeTexImage'); i.image = bpy.data.images.load(o['emblem']); b = t.nodes['Principled BSDF']
+        t.links.new(i.outputs[0], b.inputs['Base Color']); t.links.new(i.outputs[1], b.inputs['Alpha']); b.inputs['Roughness'].default_value = .6; q.data.materials.clear(); q.data.materials.append(m)
 jet.rotation_euler = [math.radians(a) for a in G('jet', [0, 0, 0])]
 
 kind = G('scene', 'studio'); W = bpy.data.worlds.new('w'); sc.world = W; W.use_nodes = True; t = W.node_tree; bg = t.nodes['Background']
@@ -115,3 +121,6 @@ if G('camroll', None) is not None: cam.rotation_euler.rotate_axis('Z', math.radi
 sc.render.film_transparent = bool(G('clear', 0)); sc.render.engine = 'CYCLES'; sc.cycles.samples = G('samples', 24); sc.cycles.use_adaptive_sampling = True; sc.cycles.use_denoising = True; sc.cycles.max_bounces = 5; sc.cycles.transparent_max_bounces = 10
 sc.render.resolution_x, sc.render.resolution_y = G('size', [1200, 700]); sc.view_settings.view_transform = 'Standard' if kind != 'x' else 'AgX'
 sc.view_settings.exposure = G('exp', -.35); sc.render.image_settings.file_format = 'PNG'; sc.render.filepath = PIC; bpy.ops.render.render(write_still=True)
+if G('where', ''):      # places in the picture (0..1 from the upper left corner) of the ends of both nozzles
+    from bpy_extras.object_utils import world_to_camera_view as see
+    json.dump([(c.x, 1 - c.y) for c in (see(sc, cam, Vector((x, min((q.matrix_world @ v.co).y for q in parts if q.name.startswith('Nozzle') for v in q.data.vertices), -.1))) for x in (1.16, -1.16))], open(o['where'], 'w'))
