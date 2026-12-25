@@ -47,8 +47,25 @@ class Sheet:
         ks = k if ks is None else ks; kz = k if kz is None else kz
         return _fbm((self.x * k + sh + 50).astype(np.float32), (self.s * ks + sh + 50).astype(np.float32), (self.z * kz + sh + 50).astype(np.float32), o, H)
 
-    def save(self, c, path, size=None):
+    def relief(self, h, path, k=1.0):
+        """h = height in metres at every texel -> tangent space normal map (OpenGL, as Roblox wants it)"""
+        S = self.S; ok = self.ok
+        full = lambda v: (lambda a: (a.__setitem__(ok, v), a)[1])(np.zeros((S, S), np.float32))
+        P = [full(v) for v in (self.x, self.s, self.z)]
+        m = ok[:, 1:] & ok[:, :-1]
+        step1 = np.sqrt(sum((q[:, 1:] - q[:, :-1])**2 for q in P))[m]
+        self.dens = 1 / np.median(step1[::97])          # texels in a metre
+        A = full(h.astype(np.float32)); g = []
+        for ax in (1, 0):
+            f, b = np.roll(A, -1, ax), np.roll(A, 1, ax); mf, mb = np.roll(ok, -1, ax), np.roll(ok, 1, ax)
+            f = np.where(mf, f, A); b = np.where(mb, b, A)
+            g.append(((f - b) / np.maximum(mf.astype(np.float32) + mb, 1))[ok] * self.dens * k)
+        n = np.stack([-g[0], g[1], np.ones_like(g[0])], 1); n /= np.linalg.norm(n, axis=1)[:, None]
+        self.save(n * .5 + .5, path, back=(128, 128, 255))
+
+    def save(self, c, path, size=None, back=None):
         S = self.S
+        if c.ndim == 1: c = np.repeat(c[:, None], 3, 1)
         a = np.zeros((S, S, 3), np.uint8); a[self.ok] = (np.clip(c, 0, 1) * 255 + .5).astype(np.uint8)
         im, m = Image.fromarray(a), Image.fromarray(self.ok.astype(np.uint8) * 255)
         have = self.ok.copy()
@@ -57,6 +74,8 @@ class Sheet:
             new = ~have & (w > .004)
             cur = np.asarray(im).copy(); cur[new] = np.clip(b[new] / w[new][:, None], 0, 255); have |= new
             im, m = Image.fromarray(cur), Image.fromarray(have.astype(np.uint8) * 255)
+        if back is not None:
+            cur = np.asarray(im).copy(); cur[~have] = back; im = Image.fromarray(cur)
         if size: im = im.resize((size, size), Image.LANCZOS)
         im.save(path)
 
@@ -98,15 +117,16 @@ class Jet(Sheet):
         """panel joints: depth 0..1 and the light edge behind them"""
         x, s, z, ax = self.x, self.s, self.z, self.ax
         L = np.zeros(len(x), np.float32); E = L.copy(); R = L.copy()
-        w = .0075
+        w = .0055; self.D = np.zeros(len(x), np.float32); self.C = L.copy()
         def add(d, m, k=1.0, rivets=None):
             nonlocal L, E, R
             a = np.abs(d)
             L = np.maximum(L, (1 - step(w * .5, w * 1.6, a)) * m * k)
             E = np.maximum(E, (1 - step(w * .6, w * 1.8, np.abs(d - w * 2.2))) * m * k)
+            self.D = np.maximum(self.D, np.exp(-a / .035) * m * k)
             if rivets is not None:
-                q = np.minimum(np.hypot(a - .032, ((rivets / .05) % 1 - .5) * .05), 9)
-                R = np.maximum(R, (1 - step(.004, .010, q)) * m)
+                q = np.minimum(np.hypot(a - .030, ((rivets / .042) % 1 - .5) * .042), 9)
+                R = np.maximum(R, (1 - step(.0035, .0075, q)) * m)
         F = self.fus; along = np.abs(self.ny) < .85
         girth = np.where(self.side, z, x)
         for q in (2.12, 3.45, 5.55, 6.45, 7.45, 8.5, 9.6, 10.7, 11.75, 12.55):
@@ -140,7 +160,10 @@ class Jet(Sheet):
             r = .03; qx = np.abs(a - (a0 + a1) / 2) - (a1 - a0) / 2 + r; qy = np.abs(b - (b0 + b1) / 2) - (b1 - b0) / 2 + r
             d = np.hypot(np.maximum(qx, 0), np.maximum(qy, 0)) + np.minimum(np.maximum(qx, qy), 0) - r
             near = m & (np.abs(d) < .08)
-            add(np.where(near, d, 9), near, k, a + b)
+            add(np.where(near, d, 9), near, k)
+            along = np.where(qx > qy, b, a)          # screws of the hatch
+            q = np.hypot(d + .022, ((along / .055) % 1 - .5) * .055)
+            self.C = np.maximum(self.C, (1 - step(.005, .009, q)) * near)
         sd = F & self.side
         for a0, a1, b0, b1 in ((2.35, 2.95, -.02, .22), (3.6, 4.15, .36, .50), (5.75, 6.3, .42, .70), (8.75, 9.4, .40, .62),
                                (11.0, 11.6, .30, .52), (5.0, 5.6, -.62, -.42), (6.6, 7.2, -.60, -.40), (10.9, 11.5, -.52, -.28), (11.9, 12.4, -.45, -.2)):
@@ -162,29 +185,65 @@ class Jet(Sheet):
         self.fine, self.mid, self.big = self.fbm(9, 3), self.fbm(2.2, 4, 11), self.fbm(.55, 3, 3)
         self.streak = self.fbm(9, 3, 5, ks=.55)
         self.warp = self.fbm(1.1, 4, 23)
+        self.grain = self.fbm(38, 2, 31)
+        self.long = self.fbm(3.2, 4, 41, ks=.35, kz=3.2)
 
-    def finish(self, c, wear=1.0, metal='9aa0a6', lines=.50, tone=.11):
+    def finish(self, c, wear=1.0, metal='8d9298', lines=.62, tone=.10):
         x, s, z = self.x, self.s, self.z
+        L = c @ np.array([.3, .59, .11], np.float32)
         c = c * (1 + tone * (self.tone - .5))[:, None]
-        c = c * (1 + wear * (.11 * (self.mid - .5) + .16 * (self.streak - .5) + .08 * (self.fine - .5)))[:, None]
+        # sun, rain and repairs: broad clouds, long streaks along the air, small spots
+        c = c * (1 + wear * (.20 * (self.mid - .5) + .16 * (self.streak - .5) + .16 * (self.long - .5) + .10 * (self.fine - .5) + .07 * (self.grain - .5)))[:, None]
+        fade = step(.52, .72, self.big) * (self.nz > .2)
+        c = mix(c, c * .75 + (L * 1.12)[:, None] * .25 + .03, wear * .55 * fade)
+        fresh = (H[((self.tone * 65535).astype(int) * 31 + 77) & 65535] > .93) & self.fus         # a panel painted anew
+        c = c * np.where(fresh, .90, 1.0).astype(np.float32)[:, None]
+        # dirt that sits in the joints and is blown back from them
+        c = c * (1 - wear * self.D * (.10 + .30 * step(.40, .70, self.mid)))[:, None]
         # soot around the gun and the engine, oil from the joints on the belly
         gun = self.fus & (x < 0)
-        c = mix(c, col('24262a'), .55 * np.exp(-((z - .30) / .07)**2) * step(4.75, 4.95, s) * (1 - step(5.2, 6.6, s)) * gun)
-        c = mix(c, col('3a3835'), .40 * step(12.3, 13.0, s + .5 * (self.streak - .5)) * (self.fus))
-        c = mix(c, col('2c2a28'), .34 * wear * step(.56, .74, self.streak) * (self.down & self.fus))
-        c = mix(c, col('2c2a28'), .30 * wear * step(9.9, 10.15, s) * (1 - step(10.12, 10.8, s)) * step(.5, .7, self.streak) * self.wing)
-        c = c * (1 + .09 * self.E)[:, None]
-        c = c * (1 - lines * self.L - .17 * self.R * (1 - self.L))[:, None]
+        c = mix(c, col('24262a'), .60 * np.exp(-((z - .315) / .075)**2) * step(4.70, 4.85, s) * (1 - step(5.2, 6.9, s)) * gun * (.7 + .6 * self.streak))
+        c = mix(c, col('3a3835'), .45 * step(12.2, 13.0, s + .7 * (self.streak - .5)) * (self.fus))
+        c = mix(c, col('2c2a28'), .42 * wear * step(.54, .74, self.streak) * (self.down & self.fus))
+        c = mix(c, col('2c2a28'), .34 * wear * step(9.9, 10.15, s) * (1 - step(10.12, 10.8, s)) * step(.48, .7, self.streak) * self.wing)
+        c = mix(c, col('2f2d2a'), .30 * wear * step(.55, .75, self.long) * (self.fus & self.side))
+        # boots on the wing roots
+        c = mix(c, c * .80, wear * step(.50, .66, self.fine * .5 + self.mid * .5) * (self.nz > .5) * (self.ax > .5) * (self.ax < 2.1) * (s > 6.3) * (s < 10))
+        c = c * (1 + .07 * self.E)[:, None]
+        c = c * (1 - lines * self.L - .26 * np.maximum(self.R, self.C) * (1 - self.L))[:, None]
         # worn edges
-        chip = self.edge * np.clip((self.fine * .55 + self.mid * .45 - .50) * 12, 0, 1)
-        lead = self.wing & (s - self.LE(self.ax) < .05)
-        c = mix(c, col(metal), wear * .60 * chip); c = mix(c, col(metal), wear * .35 * lead * step(.45, .6, self.fine))
+        chip = self.chips()
+        c = mix(c, col(metal), wear * .75 * chip)
         c = c * (1 + .10 * self.edge)[:, None]
         return c
 
+    def chips(self):
+        """bare metal: corners, front edges, screws that are turned often"""
+        n = self.fine * .5 + self.mid * .3 + self.grain * .2
+        e = self.edge * np.clip((n - .50) * 14, 0, 1)
+        front = self.wing & (self.s - self.LE(self.ax) < .035)
+        e = np.maximum(e, front * step(.50, .60, n) * .8)
+        return np.clip(np.maximum(e, self.C * step(.56, .62, n) * .8), 0, 1).astype(np.float32)
+
+    def surface(self):
+        """relief, gloss and bare metal: the same for every skin"""
+        out = ~self.intake
+        h = -.0030 * self.L - .0007 * self.R - .0011 * self.C
+        h = h + out * (.0050 * (self.fbm(1.9, 2, 61) - .5) * self.fus + .0030 * (self.fbm(2.6, 2, 71) - .5))      # thin sheet between the frames is never flat
+        h = h + .00035 * (self.fine - .5) + .0006 * (self.tone - .5) * (1 - self.L)
+        h = h - .0009 * self.chips()
+        self.relief(h, f'{OUT}/paint_normal.png')
+        ch = self.chips()
+        q = .50 + .20 * (self.mid - .5) + .22 * (self.streak - .5) + .16 * (self.fine - .5) + .10 * self.D + .12 * self.L
+        q = np.where(self.fus & (self.s < 2.12), q - .06, q)
+        q = q + .16 * step(12.2, 13.0, self.s) * self.fus
+        q = np.where(self.steel, .38, q); q = q * (1 - ch) + .34 * ch
+        self.save(np.clip(q, .12, .95).astype(np.float32), f'{OUT}/paint_rough.png')
+        self.save(np.clip(np.where(self.steel, .9, ch * .9), 0, 1).astype(np.float32), f'{OUT}/paint_metal.png')
+
     def shade(self, c):
         a = np.clip(self.ao, 0, 1)
-        c = c * (.42 + .58 * a**.85)[:, None] * 1.05
+        c = c * (.50 + .50 * a**.85)[:, None]
         # inside of the intake: light in front, black in the depth
         t = step(4.35, 5.6, self.s)
         c = np.where(self.intake[:, None], (col('aeb4ba')[None] * (1 - t)[:, None] + col('08090a')[None] * t[:, None]) * (.35 + .65 * a)[:, None], c)
@@ -234,7 +293,11 @@ class Jet(Sheet):
         c = on_side(5.45, -.10 - .62, .52, r, ink, self.fus & (z < -.4) & (s < 6.4) & (np.abs(self.nx) > .3), big)
         # stencils
         T = self.fus & self.side
-        c = on_side(4.86, .20, .27, n, ink, T & (s < 5.4), big)
+        # pale strips that glow at night, for flying in formation
+        for sc, zc, a, b, m in ((2.62, .34, .34, .055, T), (9.95, .50, .055, .42, T), (12.95, 2.55, .34, .055, F), (13.35, .96, .30, .05, T)):
+            m = m & (np.abs(s - sc) < a / 2) & (np.abs(z - zc) < b / 2)
+            c = np.where(m[:, None], col('b9bd94')[None], c)
+        c = on_side(3.12, .10, .27, n, ink, T & (s < 5.4), big)
         t = marks.triangle()
         c = on_side(4.0, .30, .11, t, 'b5382e', T, .85); c = on_side(12.2, .05, .13, t, 'b5382e', T, .85)
         c = on_side(4.42, -.74, .26, marks.text('DANGER', 60), 'b5382e', T | (self.fus & (z < -.5)), .85)
@@ -293,8 +356,8 @@ def skin(J, name):
     ink, light, args, fin = '2b323b', 'c9d0d6', {}, {}
     if name == 'grey':
         a, b = J.blobs((.50, .60), sh=3, k=.62); d = J.blobs((.40,), sh=17)[0]
-        c = mix(solid('8f99a4'), col('626d7b'), a); c = mix(c, col('4b5563'), b); c = mix(c, col('aab2bb'), (1 - d) * .9)
-        c = mix(c, col('9ba4ae'), belly * .85); c = mix(c, col('6f7882'), nose * .9)
+        c = mix(solid('858e97'), col('5f6974'), a); c = mix(c, col('4d5763'), b * .9); c = mix(c, col('929aa2'), (1 - d) * .8)
+        c = mix(c, col('858d95'), belly * .85); c = mix(c, col('656c74'), nose * .9)
     elif name == 'desert':
         a, b = J.blobs((.49, .60), sh=8, k=.62); d = J.blobs((.40,), sh=27)[0]
         c = mix(solid('c4a673'), col('8d6b43'), a); c = mix(c, col('6d5135'), b * .8); c = mix(c, col('dcc596'), (1 - d) * .9)
@@ -417,6 +480,21 @@ def detail():
     c2 = c * (.38 + .62 * np.clip(D.ao, 0, 1)**.85)[:, None]
     c2[lamp] = c[lamp]
     D.save(c2, f'{OUT}/detail.png')
+    metal = np.isin(D.pm, (3, 12, 13, 14)).astype(np.float32)
+    rough = {1: .6, 2: .42, 3: .32, 4: .88, 5: .62, 6: .6, 7: .9, 8: .28, 9: .08, 10: .15, 11: .85, 12: .40, 13: .38, 14: .35, 15: .12, 16: .85}
+    q = np.full(n, .5, np.float32)
+    for k, v in rough.items(): q[D.pm == k] = v
+    q = q + .28 * (st - .5) + .22 * (f - .5) + .25 * m * step(.55, 1, t)
+    D.save(np.clip(q, .05, .95).astype(np.float32), f'{OUT}/detail_rough.png')
+    dirty = np.isin(D.pm, (3, 14)) * step(.5, .72, st) * .5
+    D.save(np.clip(metal * (1 - dirty) - .35 * m * step(.7, 1, t), 0, 1).astype(np.float32), f'{OUT}/detail_metal.png')
+    g = D.fbm(30, 2, 9)
+    h = .0010 * (f - .5) + .0004 * (g - .5) - .0012 * (1 - step(.01, .03, pet)) * m
+    tread = (np.abs((np.abs(D.x) * 34) % 1 - .5) < .10) & ty & (np.abs(D.nx if hasattr(D, 'nx') else D.n[:, 0]) < .5)
+    h = h - .004 * tread
+    cloth = D.pm == 7
+    h = h + cloth * .010 * (D.fbm(9, 3, 77) - .5)
+    D.relief(h, f'{OUT}/detail_normal.png')
 
 
 if __name__ == '__main__':
@@ -424,5 +502,6 @@ if __name__ == '__main__':
     if 'detail' in names: detail(); names.remove('detail')
     if names:
         J = Jet()
+        if 'surface' in names: J.surface(); names.remove('surface')
         for k in names:
             J.save(skin(J, k), f'{OUT}/skin_{k}.png'); print(k, flush=True)

@@ -1,6 +1,6 @@
 """python3 render.py <out dir> <picture.png> '<json>'
 json: skin, cam [x,y,z] and look [x,y,z] in studs (nose = +y), lens, gear 0/1, roll/pitch/bank of the jet, stick (moves the control surfaces), rockets, flame, scene ground|sky|studio, size, samples"""
-import bpy, sys, math, json
+import bpy, sys, os, math, json
 from mathutils import Vector, Matrix
 sys.path.insert(0, __file__.rsplit('/', 1)[0] or '.')
 OUT, PIC, o = sys.argv[1], sys.argv[2], json.loads(sys.argv[3])
@@ -11,10 +11,17 @@ sc = bpy.context.scene; ob = bpy.data.objects
 
 
 def tex(m, path, rough, metal=0.0):
-    m.use_nodes = True; t = m.node_tree; b = t.nodes['Principled BSDF']
-    i = t.nodes.new('ShaderNodeTexImage'); i.image = bpy.data.images.load(path); i.interpolation = 'Cubic'
-    t.links.new(i.outputs[0], b.inputs['Base Color']); b.inputs['Roughness'].default_value = rough; b.inputs['Metallic'].default_value = metal
-    return b
+    """colour and, when they are there, relief, gloss and bare metal (as SurfaceAppearance shows them)"""
+    m.use_nodes = True; t = m.node_tree; b = t.nodes['Principled BSDF']; N = t.nodes.new
+    def pic(q, data=True):
+        i = N('ShaderNodeTexImage'); i.image = bpy.data.images.load(q); i.interpolation = 'Cubic'
+        if data: i.image.colorspace_settings.name = 'Non-Color'
+        return i.outputs[0]
+    t.links.new(pic(path, False), b.inputs['Base Color'])
+    k = path.rsplit('/', 1)[0] + '/' + ('paint' if m.name == 'Paint' else 'detail')
+    if not os.path.exists(k + '_normal.png'): b.inputs['Roughness'].default_value = rough; b.inputs['Metallic'].default_value = metal; return
+    t.links.new(pic(k + '_rough.png'), b.inputs['Roughness']); t.links.new(pic(k + '_metal.png'), b.inputs['Metallic'])
+    n = N('ShaderNodeNormalMap'); t.links.new(pic(k + '_normal.png'), n.inputs['Color']); t.links.new(n.outputs[0], b.inputs['Normal'])
 
 
 res = G('res', 2048)
@@ -22,8 +29,12 @@ from PIL import Image
 def small(p):
     if res == 2048: return p
     q = f'/tmp/{res}_' + p.rsplit('/', 1)[1]; Image.open(p).resize((res, res), Image.LANCZOS).save(q); return q
-tex(bpy.data.materials['Paint'], small(f"{OUT}/skin_{G('skin', 'grey')}.png"), .46, .0)
-tex(bpy.data.materials['Detail'], f'{OUT}/detail.png', .42, .15)
+if G('skin', '') == 'clay':      # only the shape
+    for k in ('Paint', 'Detail'):
+        m = bpy.data.materials[k]; m.use_nodes = True; b = m.node_tree.nodes['Principled BSDF']; b.inputs['Base Color'].default_value = (.4, .42, .45, 1) if k == 'Paint' else (.2, .2, .2, 1); b.inputs['Roughness'].default_value = .4
+else:
+    tex(bpy.data.materials['Paint'], (f"{OUT}/skin_{G('skin', 'grey')}.png"), .46, .0)
+    tex(bpy.data.materials['Detail'], f'{OUT}/detail.png', .42, .15)
 g = bpy.data.materials['Glass']; g.use_nodes = True; t = g.node_tree; t.nodes.clear()
 mo = t.nodes.new('ShaderNodeOutputMaterial'); mx = t.nodes.new('ShaderNodeMixShader'); tr = t.nodes.new('ShaderNodeBsdfTransparent'); gl = t.nodes.new('ShaderNodeBsdfGlossy'); fr = t.nodes.new('ShaderNodeMapRange'); lw = t.nodes.new('ShaderNodeLayerWeight'); lw.inputs[0].default_value = .22
 tr.inputs[0].default_value = (.80, .78, .72, 1); gl.inputs['Roughness'].default_value = .03; fr.inputs[3].default_value = .05; fr.inputs[4].default_value = .75; t.links.new(lw.outputs['Facing'], fr.inputs[0])
