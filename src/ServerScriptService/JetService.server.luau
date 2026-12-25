@@ -8,11 +8,30 @@ local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.FlightConfig)
 local CombatConfig = require(ReplicatedStorage.Shared.CombatConfig)
+local TargetConfig = require(ReplicatedStorage.Shared.TargetConfig)
 local Airfield = require(ReplicatedStorage.Shared.AirfieldConfig)
 local Combat = require(game:GetService("ServerScriptService").Combat)
 local CrashEvent = ReplicatedStorage.Remotes.JetCrash :: RemoteEvent
+local Burner = ReplicatedStorage.Remotes.Burner :: RemoteEvent
+local Notify = ReplicatedStorage.Remotes.CombatNotify :: RemoteEvent
 local ReadyEvent = ReplicatedStorage.Remotes.ClientReady :: RemoteEvent
-local template = ServerStorage:WaitForChild("JetTemplate") :: Model
+local Planes = require(ReplicatedStorage.Shared.PlaneConfig)
+local SwapJet = ReplicatedStorage.Remotes.SwapJet :: RemoteEvent
+
+-- copies of the jets for the loading screen: a client can download only what it can see
+local loadFirst = Instance.new("Folder")
+loadFirst.Name = "LoadFirst"
+for _, name in { "JetTemplate", "BotTemplate" } do
+	local source = ServerStorage:FindFirstChild(name)
+	for _, d in if source then source:GetDescendants() else {} do
+		if d:IsA("MeshPart") then
+			local copy = d:Clone()
+			copy:ClearAllChildren()
+			copy.Parent = loadFirst
+		end
+	end
+end
+loadFirst.Parent = ReplicatedStorage
 
 local jetsFolder = workspace:FindFirstChild("Jets") or Instance.new("Folder")
 jetsFolder.Name = "Jets"
@@ -40,10 +59,16 @@ local CATAPULTS = {
 }
 
 local spawnChoice: { [Player]: string } = {} -- "Airfield" | "Air" | "Carrier"
+-- the place of the jet that is changed for another plane
+type Spot = { cf: CFrame, catapult: CFrame?, run: number? }
+local swapSpot: { [Player]: Spot } = {}
+local lastSwap: { [Player]: number } = {}
 
 local activeJets: { [Player]: Model } = {}
+local landed: { [Model]: boolean } = {} -- stood at the base: the next take-off is protected
 local crashing: { [Player]: boolean } = {}
 local lastCrashReport: { [Player]: number } = {}
+local burning: { [Player]: boolean } = {} -- afterburner, as the client says; shown by the loop below
 local readyPlayers: { [Player]: boolean } = {}
 
 local updateBase: (Model, BasePart, number) -> ()
@@ -86,6 +111,7 @@ local function destroyJet(player: Player)
 	local jet = activeJets[player]
 	activeJets[player] = nil
 	if jet then
+		landed[jet] = nil
 		jet:Destroy()
 	end
 end
@@ -105,7 +131,7 @@ local function respawnLater(player: Player)
 end
 
 -- first free place at the south-west end of the runway
-local function airfieldSpawn(): CFrame
+local function airfieldSpawn(): CFrame?
 	local y = Airfield.GearHeight + 0.2
 	for slot = 0, 23 do
 		local side = if slot % 2 == 0 then -26 else 26
@@ -122,7 +148,29 @@ local function airfieldSpawn(): CFrame
 			return cf
 		end
 	end
-	return RUNWAY * CFrame.new(0, y, RUNWAY_LENGTH / 2 - 130)
+	return nil
+end
+
+-- a place in the air away from the other jets
+local function airSpawn(): CFrame
+	local best, bestGap = CFrame.new(0, Config.SpawnHeight, Config.SpawnZ), -1
+	for _ = 1, 20 do
+		local cf = CFrame.new(math.random(-900, 900), Config.SpawnHeight, Config.SpawnZ)
+		local gap = math.huge
+		for _, j in pairs(activeJets) do
+			local b = j.PrimaryPart
+			if b then
+				gap = math.min(gap, (b.Position - cf.Position).Magnitude)
+			end
+		end
+		if gap > bestGap then
+			best, bestGap = cf, gap
+		end
+		if gap > 300 then
+			break
+		end
+	end
+	return best
 end
 
 local function crash(player: Player, reason: string)
@@ -159,16 +207,40 @@ local function spawnJet(player: Player, character: Model)
 	humanoid.JumpPower = 0
 
 	destroyJet(player)
-	local jet = template:Clone()
+	local jet = (ServerStorage:WaitForChild(Planes.Of(player).Template) :: Model):Clone()
 	jet.Name = "Jet_" .. player.UserId
 	jet:SetAttribute("OwnerUserId", player.UserId)
 	jet:SetAttribute("SpawnedAt", os.clock())
 	Combat.SetupHealth(jet, CombatConfig.PlayerMaxHealth)
+	player:SetAttribute("MaxRockets", jet:GetAttribute("Rockets") or TargetConfig.MaxRockets)
+	player:SetAttribute("MaxBombs", jet:GetAttribute("Bombs") or 0) -- not every plane has them
+	burning[player] = nil
 	local choice = spawnChoice[player]
+	local spot = swapSpot[player]
+	swapSpot[player] = nil
+	local full: string? = nil
+	local runwayPlace: CFrame? = nil
 	local catapult: CFrame?, run = nil, 0
-	if choice == "Carrier" then
+	if spot then
+		choice = "Airfield"
+		runwayPlace = spot.cf
+		if spot.catapult then
+			catapult, run = spot.catapult, spot.run or 0
+		end
+	elseif choice == "Carrier" then
 		catapult, run = freeCatapult(nil)
-		choice = if catapult then choice else "Air" -- all catapults are busy
+		full = if catapult then nil else "КАТАПУЛЬТЫ ЗАНЯТЫ · СТАРТ В ВОЗДУХЕ"
+	elseif choice ~= "Air" then
+		runwayPlace = airfieldSpawn()
+		full = if runwayPlace then nil else "ПОЛОСА ЗАНЯТА · СТАРТ В ВОЗДУХЕ"
+	end
+	if full then
+		choice = "Air"
+		task.delay(1, function() -- the HUD needs a moment to appear
+			if player.Parent then
+				Notify:FireClient(player, "start", full)
+			end
+		end)
 	end
 	local onGround = choice ~= "Air"
 	jet:SetAttribute("GroundStart", onGround)
@@ -177,14 +249,15 @@ local function spawnJet(player: Player, character: Model)
 		jet:SetAttribute("Catapult", catapult)
 		jet:PivotTo(catapult)
 		jet.Parent = parkedFolder
-	elseif onGround then
-		jet:PivotTo(airfieldSpawn())
+	elseif runwayPlace then
+		jet:PivotTo(runwayPlace)
 		jet.Parent = parkedFolder
 	else
-		local x = math.random(-300, 300)
-		jet:PivotTo(CFrame.new(x, Config.SpawnHeight, Config.SpawnZ))
+		jet:PivotTo(airSpawn())
+		Combat.Protect(jet, CombatConfig.SafeAfterTakeoff)
 		jet.Parent = jetsFolder
 	end
+	landed[jet] = onGround or nil
 
 	for _, d in ipairs(character:GetDescendants()) do
 		if d:IsA("BasePart") then
@@ -229,8 +302,38 @@ Players.PlayerRemoving:Connect(function(player)
 	destroyJet(player)
 	crashing[player] = nil
 	lastCrashReport[player] = nil
+	burning[player] = nil
 	readyPlayers[player] = nil
 	spawnChoice[player] = nil
+	swapSpot[player], lastSwap[player] = nil, nil
+end)
+
+-- The player chose another plane in the hangar: the standing jet is changed for it on the spot.
+SwapJet.OnServerEvent:Connect(function(player)
+	local now = os.clock()
+	if (lastSwap[player] or 0) + 2 > now then
+		return
+	end
+	local jet = activeJets[player]
+	local body = jet and jet.PrimaryPart
+	if not jet or not body or crashing[player] or jet.Parent ~= parkedFolder or jet:GetAttribute("Sinking")
+		or body.AssemblyLinearVelocity.Magnitude > Airfield.RepairMaxSpeed or Planes.Kind(jet) == Planes.Of(player) then
+		return
+	end
+	lastSwap[player] = now
+	local place, run = jet:GetAttribute("Catapult"), jet:GetAttribute("CatapultLength")
+	local onCatapult = typeof(place) == "CFrame" and typeof(run) == "number" and (place.Position - body.Position).Magnitude < 6
+	swapSpot[player] = {
+		cf = body.CFrame,
+		catapult = if onCatapult then place :: CFrame else nil,
+		run = if onCatapult then run :: number else nil,
+	}
+	local character = player.Character
+	destroyJet(player) -- first, or the watchdog finds an empty seat
+	if character then
+		character:Destroy()
+	end
+	player:LoadCharacter()
 end)
 
 -- A jet in the sea is not blown up: it sinks for a few seconds (WaterFx, FlightClient).
@@ -264,7 +367,12 @@ CrashEvent.OnServerEvent:Connect(function(player, what)
 	end
 end)
 
+Burner.OnServerEvent:Connect(function(player, on)
+	burning[player] = on == true or nil
+end)
+
 -- Safe zone and repair at the base.
+local LANDED_SPEED = 60
 function updateBase(jet: Model, body: BasePart, dt: number)
 	local l = RUNWAY:PointToObjectSpace(body.Position)
 	local inside = math.abs(l.X + 130) < Airfield.BaseHalfX and math.abs(l.Z) < Airfield.BaseHalfZ
@@ -278,12 +386,20 @@ function updateBase(jet: Model, body: BasePart, dt: number)
 		jet:SetAttribute("OnCarrier", onCarrier)
 	end
 	if jet.Parent == parkedFolder then
+		if body.AssemblyLinearVelocity.Magnitude < LANDED_SPEED then
+			landed[jet] = true
+		end
 		if not inside or l.Y > Airfield.AirborneAbove then
+			if landed[jet] then -- a low pass over the runway gives no extra protection
+				landed[jet] = nil
+				Combat.Protect(jet, CombatConfig.SafeAfterTakeoff)
+			end
 			jet.Parent = jetsFolder
 			return
 		end
 	elseif inside and l.Y < Airfield.ParkedBelow then
 		Combat.SetFiring(jet, false)
+		Combat.DropProtection(jet) -- the base itself protects
 		jet.Parent = parkedFolder
 	end
 	if jet.Parent ~= parkedFolder or body.AssemblyLinearVelocity.Magnitude > Airfield.RepairMaxSpeed then
@@ -314,6 +430,10 @@ RunService.Heartbeat:Connect(function(dt)
 		local body = jet.PrimaryPart
 		if not body then
 			continue
+		end
+		local flame = burning[player] or nil
+		if jet:GetAttribute("Burner") ~= flame then
+			jet:SetAttribute("Burner", flame)
 		end
 		-- battle zone: warn, then destroy after OutOfBoundsTime seconds
 		local p = body.Position - Config.MapCenter
@@ -365,7 +485,16 @@ ReadyEvent.OnServerEvent:Connect(function(player, choice)
 		return
 	end
 	readyPlayers[player] = true
-	player:LoadCharacter()
+	-- the ground of the start has to be there before the jet stands on it
+	local start = focusFor(spawnChoice[player])
+	if start then
+		pcall(function()
+			player:RequestStreamAroundAsync(start.Position, 5)
+		end)
+	end
+	if player.Parent then
+		player:LoadCharacter()
+	end
 end)
 
 -- A jet standing on the carrier deck asks to be put on a free catapult. The client owns
