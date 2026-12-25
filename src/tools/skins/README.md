@@ -5,4 +5,4 @@
 - `src/paint.py` paints the textures from `bake_masks.png` (baked in Blender: shade, edges, panels). `thumb.html`, `ribbon.py`: shop pictures.
 - Pictures with clear places on a MeshPart: `TextureID` with `Transparency = 0.02`. Decals do not show, `Transparency = 0` is opaque.
 - The jet of the start menu is the one in `World.Airport.ParkedJets` with the attribute `MenuJet`.
-- Combat (its copy here is older than the place) needs: `shotDown` sends `attacker.UserId`, `Killed` fires `(model, attacker, position)`.
+- Combat: `shotDown` sends `attacker.UserId`, `Killed` fires `(model, attacker, position)`.
