@@ -17,4 +17,5 @@ The same way as the F-16 and F/A-18 (`../f16`, `../fa18`, their tools are used f
 - Places along the jet were measured on the drawing and photos of aerospaceweb.org. In `paint.py` `s0` is the real place, `s` the place in the first draft
   (tables FRONT and BACK): panel lines and signs keep their first numbers.
 - The intake duct must not share points with the lip, or duct and skin get the same place in the picture (black patches on the engine boxes).
-- Only the grey paint so far; the shop skins, glow, patches, cards and the light copy are not made for this jet yet.
+- `patches.py` = places for the emblem (fins) and stickers (nose), `cards.py` = shop pictures.
+- Only the grey paint so far; the shop skins, their glow and the light copy are not made for this jet yet.

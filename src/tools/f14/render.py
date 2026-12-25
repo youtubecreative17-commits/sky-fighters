@@ -1,5 +1,5 @@
 """python3 render.py <out dir> <picture.png> '<json>'
-json: sweep (20 spread .. 68 back), skin, cam [x,y,z] and look [x,y,z] in studs (nose = +y), lens, gear 0/1, roll/pitch/bank of the jet, stick (moves the control surfaces), rockets, flame, scene ground|sky|studio, clear 1 = no background, gold 1 = golden canopy, emblem = picture for the fins, size, samples"""
+json: sweep (20 spread .. 68 back), skin, cam [x,y,z] and look [x,y,z] in studs (nose = +y), lens, gear 0/1, roll/pitch/bank of the jet, stick (moves the control surfaces), rockets, flame, scene ground|sky|studio, clear 1 = no background, gold 1 = golden canopy, emblem and sticker = pictures, size, samples"""
 import bpy, sys, os, math, json
 from mathutils import Vector, Matrix
 sys.path.insert(0, __file__.rsplit('/', 1)[0] or '.')
@@ -96,8 +96,9 @@ if os.path.exists(gp):
 if G('emblem', ''):
     bpy.ops.import_scene.gltf(filepath=OUT + '/SF_F14_patches.glb')
     for q in list(bpy.context.selected_objects):
-        if q.name != 'Emblem': bpy.data.objects.remove(q); continue
-        q.parent = jet; m = bpy.data.materials.new('em'); m.use_nodes = True; t = m.node_tree; i = t.nodes.new('ShaderNodeTexImage'); i.image = bpy.data.images.load(o['emblem']); b = t.nodes['Principled BSDF']
+        pic = o['emblem'] if q.name == 'Emblem' else G('sticker', '')
+        if not pic: bpy.data.objects.remove(q); continue
+        q.parent = jet; m = bpy.data.materials.new('em'); m.use_nodes = True; t = m.node_tree; i = t.nodes.new('ShaderNodeTexImage'); i.image = bpy.data.images.load(pic); b = t.nodes['Principled BSDF']
         t.links.new(i.outputs[0], b.inputs['Base Color']); t.links.new(i.outputs[1], b.inputs['Alpha']); b.inputs['Roughness'].default_value = .6; q.data.materials.clear(); q.data.materials.append(m)
 jet.rotation_euler = [math.radians(a) for a in G('jet', [0, 0, 0])]
 
