@@ -1,5 +1,5 @@
 """python3 render.py <out dir> <picture.png> '<json>'
-json: skin, cam [x,y,z] and look [x,y,z] in studs (nose = +y), lens, gear 0/1, roll/pitch/bank of the jet, stick (moves the control surfaces), rockets, flame, scene ground|sky|studio, size, samples"""
+json: skin, cam [x,y,z] and look [x,y,z] in studs (nose = +y), lens, gear 0/1, roll/pitch/bank of the jet, stick (moves the control surfaces), rockets, flame, scene ground|sky|studio, clear 1 = no background, size, samples"""
 import bpy, sys, os, math, json
 from mathutils import Vector, Matrix
 sys.path.insert(0, __file__.rsplit('/', 1)[0] or '.')
@@ -94,7 +94,7 @@ if kind == 'studio': ramp([(0, (.10, .11, .13)), (.5, (.20, .22, .25)), (.75, (.
 else: ramp([(0, (.12, .20, .26)), (.44, (.22, .34, .42)), (.497, (.55, .68, .76)), (.53, (.50, .66, .82)), (.7, (.17, .36, .66)), (1, (.05, .15, .40))])
 bg.inputs[1].default_value = .9
 s = bpy.data.lights.new('s', 'SUN'); s.energy = G('sun', 3.6); s.angle = .02; s.color = (1, .95, .87); q = bpy.data.objects.new('s', s); sc.collection.objects.link(q); q.rotation_euler = [math.radians(a) for a in G('sunrot', [42, 14, -150])]
-if kind in ('ground', 'studio'):
+if kind in ('ground', 'studio') and not G('clear', 0):
     me = bpy.data.meshes.new('gr'); R = 400; z = -1.95 * K; me.from_pydata([(-R, -R, z), (R, -R, z), (R, R, z), (-R, R, z)], [], [(0, 1, 2, 3)]); q = bpy.data.objects.new('gr', me); sc.collection.objects.link(q)
     m = bpy.data.materials.new('gr'); m.use_nodes = True; t = m.node_tree; b = t.nodes['Principled BSDF']; b.inputs['Roughness'].default_value = .75 if kind == 'ground' else .5; me.materials.append(m)
     if kind == 'ground':
@@ -107,6 +107,6 @@ cam = bpy.data.objects.new('c', bpy.data.cameras.new('c')); sc.collection.object
 cam.location = G('cam', [-22, 26, 7]); d = Vector(G('look', [0, 0, 0])) - cam.location; cam.rotation_euler = d.to_track_quat('-Z', 'Y').to_euler()
 if 'ortho' in o: cam.data.type = 'ORTHO'; cam.data.ortho_scale = o['ortho']
 if G('camroll', None) is not None: cam.rotation_euler.rotate_axis('Z', math.radians(o['camroll']))
-sc.render.engine = 'CYCLES'; sc.cycles.samples = G('samples', 24); sc.cycles.use_adaptive_sampling = True; sc.cycles.use_denoising = True; sc.cycles.max_bounces = 5; sc.cycles.transparent_max_bounces = 10
+sc.render.film_transparent = bool(G('clear', 0)); sc.render.engine = 'CYCLES'; sc.cycles.samples = G('samples', 24); sc.cycles.use_adaptive_sampling = True; sc.cycles.use_denoising = True; sc.cycles.max_bounces = 5; sc.cycles.transparent_max_bounces = 10
 sc.render.resolution_x, sc.render.resolution_y = G('size', [1200, 700]); sc.view_settings.view_transform = 'Standard' if kind != 'x' else 'AgX'
 sc.view_settings.exposure = G('exp', -.35); sc.render.image_settings.file_format = 'PNG'; sc.render.filepath = PIC; bpy.ops.render.render(write_still=True)

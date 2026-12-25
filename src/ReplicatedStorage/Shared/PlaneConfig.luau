@@ -9,8 +9,9 @@ export type Plane = {
 	Id: string, Item: string?, Title: string, Text: string, Template: string, Model: string,
 	Nozzles: { Vector3 }, -- where the trails begin, studs from the middle of the jet
 	Pins: { [string]: Vector3 }?, -- the parts to tap in the hangar
-	Skin: string?, -- picture of the usual look, for planes that are painted by a picture
-	Skins: { [string]: string }?, -- ShopCatalog id -> picture for this plane
+	-- ShopCatalog ids of the skins for a plane that is painted on its own parts. The pictures are
+	-- ReplicatedStorage.JetCosmetics.<Id>.Paint.<ShopCatalog id>; the usual grey is on the parts of the models.
+	Skins: { [string]: boolean }?,
 	Mark: { [string]: Color3 }?, -- colour of the falcon on the fin; a skin that is not here has none
 	Cards: { [string]: number }?, CardImage: string?, -- pictures for the shop: cells of 256 x 128, two in a row
 	EmblemText: string?,
@@ -33,11 +34,8 @@ PlaneConfig.Planes = {
 			Sticker = Vector3.new(-0.9, -0.9, -7.6), Skin = Vector3.new(-3, 0, 1), Canopy = Vector3.new(0, 1.4, -5),
 			Emblem = Vector3.new(-0.2, 3, 9.7), Trail = Vector3.new(-0.9, -0.5, 12.2),
 		},
-		Skin = "rbxassetid://118593222571956",
 		Skins = {
-			skin_crimson = "rbxassetid://86226539028886", skin_arctic = "rbxassetid://101044837077383", skin_neon = "rbxassetid://86904846102468",
-			skin_tiger = "rbxassetid://107996791234106", skin_storm = "rbxassetid://110959282908653", skin_shark = "rbxassetid://140105789986744",
-			skin_desert = "rbxassetid://82032443217480", skin_digital = "rbxassetid://110500206609461", skin_blackout = "rbxassetid://116291108535988",
+			skin_crimson = true, skin_arctic = true, skin_neon = true, skin_tiger = true, skin_storm = true, skin_shark = true, skin_desert = true, skin_digital = true, skin_blackout = true,
 		},
 		Mark = {
 			usual = hex("2b323b"), skin_desert = hex("40301f"), skin_digital = hex("1f262e"), skin_blackout = hex("8a9097"),

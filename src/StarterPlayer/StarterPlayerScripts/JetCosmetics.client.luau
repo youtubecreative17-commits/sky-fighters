@@ -13,7 +13,6 @@ local pieces = ReplicatedStorage:WaitForChild("JetCosmetics") -- a folder in it 
 local VictoryFx = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("VictoryFx") :: RemoteEvent
 local player = Players.LocalPlayer
 
-local BIG_BODY = 10 -- studs wide; the small "Body" is a door of the landing gear
 local FROM_BODY2 = CFrame.new(0, -2.875, -8.7) -- from the part Body2 to the middle of the jet
 local GOLD_GLASS = Color3.fromRGB(255, 176, 32)
 local TRAIL_SPEED = 90 -- studs/s, slower = no trail
@@ -134,7 +133,7 @@ local function addFlames(body2: BasePart, toMiddle: CFrame, id: string, into: Fo
 	end
 end
 
-type Dressed = { key: string, folder: Folder?, made: { Instance }, old: { [BasePart]: { Color: Color3, Reflectance: number, Transparency: number, Material: Enum.Material, Texture: string? } } }
+type Dressed = { key: string, folder: Folder?, made: { Instance }, painted: { [BasePart]: { Usual: SurfaceAppearance?, New: SurfaceAppearance } }, old: { [BasePart]: { Color: Color3, Reflectance: number, Transparency: number, Material: Enum.Material } } }
 local dressed: { [Instance]: Dressed } = {}
 
 local function undress(state: Dressed)
@@ -148,11 +147,26 @@ local function undress(state: Dressed)
 	table.clear(state.made)
 	for part, look in state.old do
 		part.Color, part.Reflectance, part.Transparency, part.Material = look.Color, look.Reflectance, look.Transparency, look.Material
-		if look.Texture and part:IsA("MeshPart") then
-			part.TextureID = look.Texture
-		end
 	end
 	table.clear(state.old)
+	for part, look in state.painted do
+		look.New:Destroy()
+		if look.Usual and part:IsDescendantOf(game) then
+			look.Usual.Parent = part
+		end
+	end
+	table.clear(state.painted)
+end
+
+-- Colour, relief and gloss of a skin are one ready SurfaceAppearance: scripts may not set its pictures.
+local function paint(state: Dressed, part: BasePart, look: SurfaceAppearance)
+	local usual = part:FindFirstChildOfClass("SurfaceAppearance")
+	if usual then
+		usual.Parent = nil
+	end
+	local new = look:Clone()
+	new.Parent = part
+	state.painted[part] = { Usual = usual, New = new }
 end
 
 local function dress(jet: Instance, visual: Instance, owner: Player)
@@ -188,7 +202,7 @@ local function dress(jet: Instance, visual: Instance, owner: Player)
 	end
 	local toMiddle = if plane.Item then body2:GetAttribute("ToMiddle") :: CFrame else FROM_BODY2
 	if not state then
-		state = { key = "", folder = nil, made = {}, old = {} }
+		state = { key = "", folder = nil, made = {}, painted = {}, old = {} }
 		dressed[jet] = state
 	end
 	undress(state)
@@ -217,22 +231,23 @@ local function dress(jet: Instance, visual: Instance, owner: Player)
 	end
 	local function change(part: BasePart): BasePart
 		if not state.old[part] then
-			state.old[part] = { Color = part.Color, Reflectance = part.Reflectance, Transparency = part.Transparency, Material = part.Material, Texture = if part:IsA("MeshPart") then part.TextureID else nil }
+			state.old[part] = { Color = part.Color, Reflectance = part.Reflectance, Transparency = part.Transparency, Material = part.Material }
 		end
 		return part
 	end
 
 	local skin = wear.Skin
-	if plane.Skins then -- painted by a picture on its own parts
-		local picture = if skin then plane.Skins[skin.Id] else nil
-		if skin and not picture then
+	if plane.Skins then -- painted on its own parts
+		local look: SurfaceAppearance? = nil
+		if skin and plane.Skins[skin.Id] then
+			look = shelf:WaitForChild("Paint"):WaitForChild(skin.Id) :: SurfaceAppearance
+		else
 			skin = nil
 		end
 		local mark = if plane.Mark then plane.Mark[if skin then skin.Id else "usual"] else nil
 		for _, part in visual:GetChildren() do
-			if picture and part:IsA("MeshPart") and part:GetAttribute("Paint") then
-				change(part)
-				part.TextureID = picture
+			if look and part:IsA("MeshPart") and part:GetAttribute("Paint") then
+				paint(state, part, look)
 			elseif part:IsA("BasePart") and part.Name == "Falcon" then
 				change(part).Transparency = if mark and not wear.Emblem then 0 else 1
 				part.Color = mark or part.Color
@@ -252,7 +267,7 @@ local function dress(jet: Instance, visual: Instance, owner: Player)
 	for _, part in visual:GetChildren() do
 		if not part:IsA("BasePart") or part:GetAttribute("GearPart") then
 			continue
-		elseif skin and not plane.Skins and (part.Name == "Body" or part.Name == "Body2") and part.Size.X > BIG_BODY then
+		elseif skin and not plane.Skins and part.Name == "Paint" then -- the usual grey of the first plane
 			change(part).Transparency = 1
 		elseif skin and skin.Dark and part.Name == "Dark" then
 			change(part).Color = skin.Dark
