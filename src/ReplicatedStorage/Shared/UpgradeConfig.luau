@@ -4,7 +4,7 @@
 local UpgradeConfig = {}
 
 UpgradeConfig.Step = 0.03 -- one level; five levels = 15 %
-UpgradeConfig.Prices = { 500, 1000, 2000, 3500, 6000 }
+UpgradeConfig.Prices = { 2500, 5000, 10000, 17500, 30000 }
 
 export type Upgrade = { Id: string, Title: string, Text: string, Unit: string, Base: number, Suffix: string }
 UpgradeConfig.List = {
