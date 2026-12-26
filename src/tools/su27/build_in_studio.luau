@@ -87,7 +87,7 @@ jet:SetAttribute("Bombs", 0)
 jet.Visual:ClearAllChildren()
 local root = jet.PrimaryPart :: BasePart
 local BOXES = {
-	Nose = v(0, -0.5, -15.4), Canopy = v(0, 0.99, -9.95), Wings = v(0, -0.67, 3.5), Stabilizer = v(0, -0.83, 13.2), PilotSeat = v(0, 0.4, -10.1),
+	Nose = v(0, -0.5, -15.4), Canopy = v(0, 1.7, -9.95), Wings = v(0, -0.67, 3.5), Stabilizer = v(0, -0.83, 13.2), PilotSeat = v(0, 1.2, -10.1),
 	Fin = v(3.67, 2.9, 10.4), Nozzle = v(2.09, -1.33, 13.6), Flame = v(2.09, -1.33, 18.4),
 }
 for _, p in jet:GetChildren() do

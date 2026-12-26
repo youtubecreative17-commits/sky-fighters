@@ -14,4 +14,6 @@ The same way as the Su-57 (`../su57`; tools of `../f16` and `../fa18` are used f
 - 8 rockets, no bombs: `Rocket1/2` R-73 on the wing tips, `3/4` R-73 and `5/6` R-27 under the wings, `7/8` R-27 under the engines (odd = right).
 - Moving: `FlaperonL/R` (flap and aileron in one, slanted hinge), `StabL/R`, `RudderL/R`, gear, doors, nozzles. No separate ailerons.
 - The bare metal around the engines is painted in `Jet.finish` (mask `hot`).
-- Only the grey paint so far. Not made yet: places for emblem and stickers, shop card, Studio build, shop skins.
+- `patches.py OUT` places for the emblem (upper part of the fins) and the stickers, `cards.py OUT` the shop card.
+- In the game since place version 266: upload the two glb and the pictures, then run `build_in_studio.luau` and `install_scripts.luau` in Studio.
+- Only the grey paint so far. Not made yet: shop skins.
