@@ -31,7 +31,7 @@ local KINDS: { [string]: Kind } = {
 	A10 = { Legs = { GearNose = rad(96), GearMainL = rad(98), GearMainR = rad(98) }, Elevators = true, Smoke = true },
 	F14 = { Legs = { GearNose = -rad(96), GearMainL = rad(92), GearMainR = rad(92) }, Sweep = rad(48) },
 }
-local SPREAD, SWEPT = 260, 520 -- studs/s: slower = the wings are spread, faster = fully back
+local SPREAD, SWEPT = 240, 440 -- studs/s: slower = the wings are spread, faster = fully back (489 = afterburner in level flight)
 local SPIN = 350 -- studs; fans and guns farther than this do not turn
 
 type State = {
