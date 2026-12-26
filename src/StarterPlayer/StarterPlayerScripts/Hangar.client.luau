@@ -38,8 +38,9 @@ end
 local PLANES: { Plane } = {
 	real("F18"),
 	real("F16"),
+	real("A10"),
+	real("F14"),
 	{ Model = "Shape_F22", Title = "Скоро", Text = "Новый самолёт", Soon = true },
-	{ Model = "Shape_A10", Title = "Скоро", Text = "Новый самолёт", Soon = true },
 	{ Model = "Shape_SU27", Title = "Скоро", Text = "Новый самолёт", Soon = true },
 	{ Model = "Shape_EF", Title = "Скоро", Text = "Новый самолёт", Soon = true },
 }
@@ -71,7 +72,7 @@ local pad = make("TextButton", { Name = "Pad", Text = "", AutoButtonColor = fals
 local leftShade = shade("LeftShade", { Position = UDim2.fromOffset(-300, -300), Size = UDim2.new(0, 640, 1, 600) }, 0, 0.1, 0.35, 0.6)
 shade("LowShade", { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, -300, 1, 60), Size = UDim2.new(1, 600, 0, 190) }, -90, 0.05, 0.2, 0.55)
 
-local back = make("TextButton", { Name = "Back", Text = "", AutoButtonColor = false, Position = UDim2.fromOffset(22, 54), Size = UDim2.fromOffset(104, 40) }, root)
+local back = make("TextButton", { Name = "Back", Text = "", AutoButtonColor = false, Position = UDim2.fromOffset(22, 62), Size = UDim2.fromOffset(104, 40) }, root)
 box(back, 0.6)
 Ui.PressLook(back)
 Ui.Icon(back, "back", 20, WHITE, { Position = UDim2.fromOffset(9, 10) })
@@ -251,9 +252,17 @@ end
 local function kindNow(): Planes.Plane
 	return PLANES[selected].Kind or Planes.Planes[Planes.First]
 end
--- some skins are made for one plane only
+-- a skin must be painted for this plane, a bundle needs a skin that fits
 local function fits(thing: Catalog.Item): boolean
-	return thing.Only == nil or thing.Only == kindNow().Id
+	if thing.Slot == "Skin" then
+		return kindNow().Skins[thing.Id] ~= nil
+	end
+	for _, id in thing.Parts or {} do
+		if not fits(Catalog.Items[id]) then
+			return false
+		end
+	end
+	return true
 end
 local function worn(thing: Catalog.Item): boolean
 	for _, id in thing.Parts or { thing.Id } do
@@ -329,7 +338,7 @@ end
 
 local chips: { [string]: TextButton } = {}
 for i, c in { { "Up", "Улучшения" }, { "Set", "Наборы" }, { "Other", "Награды" } } do
-	local b = make("TextButton", { Name = c[1], Text = c[2], Font = FONT, TextSize = 17, AutoButtonColor = false, Position = UDim2.fromOffset(22, 60 + i * 42), Size = UDim2.fromOffset(104, 36) }, editView)
+	local b = make("TextButton", { Name = c[1], Text = c[2], Font = FONT, TextSize = 17, AutoButtonColor = false, Position = UDim2.fromOffset(22, 66 + i * 42), Size = UDim2.fromOffset(104, 36) }, editView)
 	box(b, 0.2)
 	chips[c[1]] = b
 	b.Activated:Connect(function()
@@ -503,7 +512,11 @@ function refresh()
 		end
 	else
 		title.Text = ""
-		say(groups[current].Ask)
+		local any = current == "Up"
+		for _, thing in groups[current].Items do
+			any = any or fits(thing)
+		end
+		say(if any then groups[current].Ask else "Для этого самолёта пока нет, появится позже")
 	end
 	buy.Visible = item ~= nil or upgrade ~= nil
 	tryOn()
@@ -578,7 +591,15 @@ end)
 -- ===== the camera =====
 -- turn (degrees, 0 = from the entrance), up, distance, along = the middle of the view, studs to the nose
 type View = { turn: number, up: number, far: number, along: number, high: number, fov: number }
-local SHOP: View = { turn = -8, up = 6, far = 54, along = 4, high = 5, fov = 32 }
+local SHOP: View = { turn = -8, up = 7, far = 34, along = 6, high = 4, fov = 32 }
+-- far is for the F/A-18 on a wide screen. A bigger plane or a narrower screen moves the camera back,
+-- so the chosen plane always fills the room between the numbers and the arrows
+local function fit(): number
+	local jet = jets[selected]
+	local size = if not jet then Vector3.zero elseif jet:IsA("Model") then jet:GetExtentsSize() else (jet :: MeshPart).Size
+	local view = (workspace.CurrentCamera :: Camera).ViewportSize
+	return math.clamp((size.X + size.Z) / 54, 0.85, 1.35) * math.clamp(2.65 * view.Y / view.X, 1, 1.5)
+end
 local VIEWS: { [string]: View } = {
 	Skin = { turn = 6, up = 10, far = 64, along = 0, high = 2.2, fov = 27 },
 	Sticker = { turn = -2, up = 8, far = 55, along = 3, high = 2.2, fov = 27 },
@@ -591,8 +612,9 @@ local eye = table.clone(SHOP)
 local function moveCamera(dt: number, jump: boolean?)
 	local want = if editing then VIEWS[current] or VIEWS.Skin else SHOP
 	local k = if jump then 1 else 1 - math.exp(-dt * 5)
+	local wider = if editing then 1 else fit()
 	for name, value in want :: any do
-		local goal = if name == "turn" then value + turn else value;
+		local goal = if name == "turn" then value + turn elseif name == "far" then value * wider else value;
 		(eye :: any)[name] += (goal - (eye :: any)[name]) * k
 	end
 	local camera = workspace.CurrentCamera :: Camera
@@ -726,7 +748,7 @@ local function edit(on: boolean)
 		for _, g in groups do -- pictures of this plane
 			for _, thing in g.Items do
 				local image = cards[thing.Id].button:FindFirstChild("Image")
-				if image and image:IsA("ImageLabel") and thing.Slot == "Skin" then
+				if image and image:IsA("ImageLabel") and (thing.Slot == "Skin" or thing.Slot == "Canopy") then
 					show(image, thing)
 				end
 			end
