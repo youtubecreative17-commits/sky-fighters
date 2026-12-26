@@ -140,9 +140,7 @@ show:SetAttribute("Bombs", 2)
 show:SetAttribute("Health", 100)
 show:SetAttribute("Stand", 4.33)
 for _, p in pieces do
-	if not string.match(p.Name, "^Rocket") and not string.match(p.Name, "^Bomb") then
-		p.Parent = show
-	end
+	p.Parent = show
 end
 show.WorldPivot = CFrame.new()
 show.Parent = RS.Hangar

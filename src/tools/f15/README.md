@@ -15,4 +15,4 @@ The same way as the F-14 and F/A-18 (`../f14`, `../fa18`, `../f16`; their tools 
 - Unlike the sheet, as on the real jet: one wheel on every leg, conformal tanks, step in the front edge of the tail plane, pods below the intakes.
 - `patches.py` = places for the emblem (fins) and stickers (nose), `cards.py` = shop pictures.
 - `build_in_studio.luau`, then `install_scripts.luau` put the plane into the game (asset ids are in them). `places.py` = the hinges for them.
-- Only the grey paint. Approved for the game on 26 Dec 2026.
+- Only the grey paint. In the game since place version 270 (26 Dec 2026).
