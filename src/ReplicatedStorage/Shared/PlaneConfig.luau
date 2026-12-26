@@ -36,8 +36,8 @@ PlaneConfig.Planes = {
 			skin_crimson = "rbxassetid://130824272654421", skin_arctic = "rbxassetid://89642022118972", skin_neon = "rbxassetid://88226061415432",
 			skin_tiger = "rbxassetid://104812373223316", skin_storm = "rbxassetid://88438550938260", skin_shark = "rbxassetid://85424146460952",
 		},
-		CardImage = "rbxassetid://117784924127681",
-		Cards = { skin_crimson = 0, skin_arctic = 1, skin_neon = 2, skin_tiger = 3, skin_storm = 4, skin_shark = 5, canopy_gold = 6 },
+		CardImage = "rbxassetid://89983021905868",
+		Cards = { plane_f18 = 7, skin_crimson = 0, skin_arctic = 1, skin_neon = 2, skin_tiger = 3, skin_storm = 4, skin_shark = 5, canopy_gold = 6 },
 	},
 	F16 = {
 		Id = "F16", Item = "plane_f16", Title = "F-16", Text = "Лёгкий истребитель с одним мотором", Template = "JetTemplate_F16", Model = "F16",

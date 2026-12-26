@@ -1,5 +1,5 @@
 --!strict
--- The shop as a living hangar. First view: the jets stand in the room, the chosen one in front.
+-- The shop as a night hangar. First view: one big jet, small cards of all planes below.
 -- Second view ("Редактировать"): a tap on a part of the own jet shows what can be put on it.
 -- Opened from the start menu, or by a button while the jet stands at the base.
 local Players = game:GetService("Players")
@@ -67,17 +67,19 @@ local function shade(name: string, props: { [string]: any }, rotation: number, f
 	return o
 end
 
--- the whole screen takes taps and drags: a tap = this jet or this part, a drag turns the jet
+-- the whole screen takes taps and drags: a tap = this part of the jet, a drag turns the jet
 local pad = make("TextButton", { Name = "Pad", Text = "", AutoButtonColor = false, BackgroundTransparency = 1, Position = UDim2.fromOffset(-300, -300), Size = UDim2.new(1, 600, 1, 600), ZIndex = 0 }, root)
-local leftShade = shade("LeftShade", { Position = UDim2.fromOffset(-300, -300), Size = UDim2.new(0, 640, 1, 600) }, 0, 0.1, 0.35, 0.6)
-shade("LowShade", { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, -300, 1, 60), Size = UDim2.new(1, 600, 0, 190) }, -90, 0.05, 0.2, 0.55)
+local leftShade = shade("LeftShade", { Position = UDim2.fromOffset(-300, -300), Size = UDim2.new(0, 640, 1, 600) }, 0, 0.3, 0.5, 0.6)
+shade("LowShade", { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, -300, 1, 60), Size = UDim2.new(1, 600, 0, 210) }, -90, 0.05, 0.25, 0.6)
 
-local back = make("TextButton", { Name = "Back", Text = "", AutoButtonColor = false, Position = UDim2.fromOffset(22, 62), Size = UDim2.fromOffset(104, 40) }, root)
-box(back, 0.6)
+local back = make("TextButton", { Name = "Back", Text = "", AutoButtonColor = false, Position = UDim2.fromOffset(184, 12), Size = UDim2.fromOffset(98, 40) }, root) -- right of the buttons of Roblox
+box(back, 0.4)
 Ui.PressLook(back)
 Ui.Icon(back, "back", 20, WHITE, { Position = UDim2.fromOffset(9, 10) })
 text(back, { Text = "Назад", TextSize = 19, Position = UDim2.fromOffset(38, 0), Size = UDim2.new(1, -40, 1, 0) })
-local purse = make("Frame", { Name = "Coins", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -18, 0, 10), AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, 34) }, root)
+local purse = make("Frame", { Name = "Coins", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -18, 0, 12), AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, 34) }, root)
+box(purse, 0.4) -- the lamps of the hangar shine behind it
+make("UIPadding", { PaddingLeft = UDim.new(0, 9), PaddingRight = UDim.new(0, 10) }, purse)
 Ui.Icon(purse, "coin", 22, Ui.Color.Gold, { Position = UDim2.fromOffset(0, 6) })
 local purseText = text(purse, { Text = "0", TextSize = 23, Position = UDim2.fromOffset(29, 0), Size = UDim2.fromOffset(0, 34), AutomaticSize = Enum.AutomaticSize.X })
 
@@ -100,44 +102,34 @@ end
 -- ===== the jets in the room =====
 local own: PVInstance? = nil -- dressed by JetCosmetics
 local jets: { PVInstance } = {}
-local places: { CFrame } = {} -- where each stands now
-local goals: { CFrame } = {}
 local selected = 1
 local editing = false
 
-local function setPlaces(now: boolean)
-	local free = 0
-	for i in PLANES do
-		if i == selected then
-			goals[i] = Room.Front
-		else
-			free += 1
-			goals[i] = Room.Back[free]
-		end
-		if now or not places[i] then
-			places[i] = goals[i]
-		end
-		Room.Put(jets[i], places[i])
+local function setPlaces()
+	for i, jet in jets do
+		Room.Put(jet, if i == selected then Room.Front else Room.Below)
 	end
 end
 
 -- ===== first view =====
-local planeName = text(shopView, { Name = "Plane", TextSize = 58, Position = UDim2.fromOffset(22, 108), Size = UDim2.fromOffset(260, 62) })
-local planeText = text(shopView, { Name = "About", TextSize = 17, TextColor3 = SAND, Position = UDim2.fromOffset(24, 170), Size = UDim2.fromOffset(240, 22) })
-local facts = make("Frame", { Name = "Facts", BackgroundTransparency = 1, Position = UDim2.fromOffset(24, 200), Size = UDim2.fromOffset(250, 144) }, shopView)
+local SHELF = 78 -- height of the cards below
+local FACTS = 5 -- the first lines of PlaneFacts; the upgrades are seen on the second view
+local planeName = text(shopView, { Name = "Plane", TextSize = 54, Position = UDim2.fromOffset(22, 58), Size = UDim2.fromOffset(260, 58) })
+local planeText = text(shopView, { Name = "About", TextSize = 15, TextColor3 = SAND, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, Position = UDim2.fromOffset(24, 118), Size = UDim2.fromOffset(150, 40) })
+local facts = make("Frame", { Name = "Facts", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 24, 1, -(SHELF + 20)), Size = UDim2.fromOffset(240, FACTS * 18) }, shopView)
 -- one characteristic: the word, a bar and the exact number; the bars run to the new plane
 local factRows: { { word: TextLabel, bar: Frame, value: TextLabel } } = {}
 local function showFacts(list: { Facts.Fact })
-	for i, fact in list do
-		local row = factRows[i]
+	for i = 1, FACTS do
+		local fact, row = list[i], factRows[i]
 		if not row then
-			local y = (i - 1) * 24
-			local back = make("Frame", { Name = "Back", BackgroundColor3 = WHITE, BackgroundTransparency = 0.78, BorderSizePixel = 0, Position = UDim2.fromOffset(94, y + 8), Size = UDim2.fromOffset(68, 7) }, facts)
+			local y = (i - 1) * 18
+			local back = make("Frame", { Name = "Back", BackgroundColor3 = WHITE, BackgroundTransparency = 0.78, BorderSizePixel = 0, Position = UDim2.fromOffset(88, y + 7), Size = UDim2.fromOffset(60, 5) }, facts)
 			Ui.Round(back)
 			row = {
-				word = text(facts, { TextSize = 16, TextColor3 = SAND, Position = UDim2.fromOffset(0, y), Size = UDim2.fromOffset(92, 22) }),
+				word = text(facts, { TextSize = 15, TextColor3 = SAND, Position = UDim2.fromOffset(0, y), Size = UDim2.fromOffset(84, 18) }),
 				bar = make("Frame", { Name = "Bar", BackgroundColor3 = ORANGE, BorderSizePixel = 0, Size = UDim2.fromScale(0, 1) }, back),
-				value = text(facts, { TextSize = 17, Position = UDim2.fromOffset(170, y), Size = UDim2.fromOffset(78, 22) }),
+				value = text(facts, { TextSize = 15, Position = UDim2.fromOffset(156, y), Size = UDim2.fromOffset(78, 18) }),
 			}
 			Ui.Round(row.bar)
 			factRows[i] = row
@@ -148,11 +140,12 @@ local function showFacts(list: { Facts.Fact })
 		TweenService:Create(row.bar, TweenInfo.new(0.3, Enum.EasingStyle.Quad), { Size = UDim2.fromScale(math.clamp(fact.Value / fact.Full, 0, 1), 1) }):Play()
 	end
 end
-local go = bigButton(shopView, "Go", 212, 52, 23)
-local offers = make("Frame", { Name = "Offers", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -246, 1, -20), Size = UDim2.fromOffset(168, 40) }, shopView)
+local go = bigButton(shopView, "Go", 190, 46, 21)
+go.Position = UDim2.new(1, -18, 1, -(SHELF + 20))
+local offers = make("Frame", { Name = "Offers", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -218, 1, -(SHELF + 26)), Size = UDim2.fromOffset(142, 34) }, shopView)
 Ui.Round(offers, 5)
 Ui.Line(offers, SAND, 1.5, 0.45)
-text(offers, { Text = "Предложения: скоро", TextSize = 16, TextColor3 = SAND, TextXAlignment = Enum.TextXAlignment.Center, Size = UDim2.fromScale(1, 1) })
+text(offers, { Text = "Предложения: скоро", TextSize = 14, TextColor3 = SAND, TextXAlignment = Enum.TextXAlignment.Center, Size = UDim2.fromScale(1, 1) })
 
 local buying = false
 local planeNote, planeNoteColor = nil :: string?, SAND
@@ -188,28 +181,60 @@ local function showPlane()
 		paintButton(go, if what == "soon" then "Скоро" elseif what == "take" then "Выбрать" else "Редактировать", what ~= "soon")
 	end
 end
+-- the cards of all planes, dragged left and right
+local shelf = make("ScrollingFrame", {
+	Name = "Shelf", BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 0, ScrollingDirection = Enum.ScrollingDirection.X, ElasticBehavior = Enum.ElasticBehavior.Always,
+	AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 20, 1, -8), Size = UDim2.new(1, 40, 0, SHELF + 4), CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.X,
+}, shopView)
+make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 7), VerticalAlignment = Enum.VerticalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder }, shelf)
+make("UIPadding", { PaddingLeft = UDim.new(0, 2), PaddingRight = UDim.new(0, 60) }, shelf)
+local CARD = 104
+type PlaneCard = { button: TextButton, edge: UIStroke, coin: ImageLabel, price: TextLabel }
+local planeCards: { PlaneCard } = {}
+-- the picture of a plane is a cell of its CardImage: the id of its thing, or "plane_f18" for the first plane
+local function planePicture(kind: Planes.Plane): (string, Vector2)
+	local cell = kind.Cards and kind.Cards[kind.Item or "plane_f18"]
+	return if cell and kind.CardImage then kind.CardImage else "", Vector2.new((cell or 0) % 2 * 256, (cell or 0) // 2 * 128)
+end
+local function showCards()
+	for i, plane in PLANES do
+		local card = planeCards[i]
+		local what, price = step(plane)
+		card.coin.Visible = what == "buy"
+		card.price.Text = if what == "buy" then Ui.Spaced(price) elseif what == "edit" then "Твой" elseif what == "take" then "Куплен" else "Скоро"
+		card.price.TextColor3 = if what == "take" or what == "edit" then GREEN else PRICE
+		card.edge.Enabled = i == selected
+		card.button.BackgroundColor3 = if i == selected then rgb(48, 34, 18) else BLACK
+	end
+end
+local swing = 0 -- the camera comes to the new plane from the side
 local function choose(i: number)
 	selected = (i - 1) % #PLANES + 1
-	planeNote = nil
-	setPlaces(false)
+	planeNote, swing = nil, 1
+	setPlaces()
 	showPlane()
+	showCards()
+	-- the chosen card and its neighbours are in sight
+	local wide = shelf.AbsoluteSize.X / scale.Scale
+	TweenService:Create(shelf, TweenInfo.new(0.3, Enum.EasingStyle.Quad), { CanvasPosition = Vector2.new(math.max(0, (selected - 0.5) * (CARD + 7) - wide / 2) * scale.Scale, 0) }):Play()
 end
-for _, side in { -1, 1 } do
-	local arrow = make("TextButton", {
-		Name = if side < 0 then "Previous" else "Following", Text = "", AutoButtonColor = false, AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.new(1, if side < 0 then -70 else -18, 0.5, 60), Size = UDim2.fromOffset(46, 46),
-	}, shopView)
-	box(arrow, 0.45)
-	Ui.PressLook(arrow)
-	Ui.Icon(arrow, "back", 24, WHITE, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Rotation = if side < 0 then 0 else 180 })
-	arrow.Activated:Connect(function()
-		choose(selected + side)
-	end)
-end
--- names over the jets behind
-local tags: { TextLabel } = {}
 for i, plane in PLANES do
-	tags[i] = text(shopView, { Name = "Tag" .. i, Text = plane.Title, TextSize = 17, TextStrokeTransparency = 0.5, TextXAlignment = Enum.TextXAlignment.Center, AnchorPoint = Vector2.new(0.5, 1), Size = UDim2.fromOffset(90, 22) })
+	local b = make("TextButton", { Name = plane.Model, Text = "", AutoButtonColor = false, LayoutOrder = i, Size = UDim2.fromOffset(CARD, SHELF) }, shelf)
+	box(b, 0.12)
+	local image, offset = "", Vector2.zero
+	if plane.Kind then
+		image, offset = planePicture(plane.Kind)
+	end
+	make("ImageLabel", { Name = "Picture", BackgroundTransparency = 1, Image = image, ImageRectSize = Vector2.new(256, 128), ImageRectOffset = offset, Position = UDim2.fromOffset(5, 3), Size = UDim2.fromOffset(94, 47) }, b)
+	text(b, { Name = "Title", Text = plane.Title, TextSize = 15, Position = UDim2.fromOffset(7, 54), Size = UDim2.fromOffset(50, 20) })
+	local price = text(b, { Name = "Price", TextSize = 14, TextXAlignment = Enum.TextXAlignment.Right, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -7, 0, 54), Size = UDim2.fromOffset(0, 20), AutomaticSize = Enum.AutomaticSize.X })
+	local coin = Ui.Icon(price, "coin", 13, Ui.Color.Gold, { Position = UDim2.fromOffset(-16, 4) })
+	planeCards[i] = { button = b, edge = Ui.Line(b, ORANGE, 2), coin = coin, price = price }
+	b.Activated:Connect(function()
+		if i ~= selected and not buying then
+			choose(i)
+		end
+	end)
 end
 
 -- ===== second view: groups =====
@@ -338,7 +363,7 @@ end
 
 local chips: { [string]: TextButton } = {}
 for i, c in { { "Up", "Улучшения" }, { "Set", "Наборы" }, { "Other", "Награды" } } do
-	local b = make("TextButton", { Name = c[1], Text = c[2], Font = FONT, TextSize = 17, AutoButtonColor = false, Position = UDim2.fromOffset(22, 66 + i * 42), Size = UDim2.fromOffset(104, 36) }, editView)
+	local b = make("TextButton", { Name = c[1], Text = c[2], Font = FONT, TextSize = 17, AutoButtonColor = false, Position = UDim2.fromOffset(22, 20 + i * 42), Size = UDim2.fromOffset(104, 36) }, editView)
 	box(b, 0.2)
 	chips[c[1]] = b
 	b.Activated:Connect(function()
@@ -451,6 +476,7 @@ function refresh()
 	purseText.Text = Ui.Spaced(have)
 	if not editing then
 		showPlane()
+		showCards()
 	end
 	for id, s in stripOf do
 		s.Visible = id == current
@@ -591,14 +617,13 @@ end)
 -- ===== the camera =====
 -- turn (degrees, 0 = from the entrance), up, distance, along = the middle of the view, studs to the nose
 type View = { turn: number, up: number, far: number, along: number, high: number, fov: number }
-local SHOP: View = { turn = -8, up = 7, far = 34, along = 6, high = 4, fov = 32 }
--- far is for the F/A-18 on a wide screen. A bigger plane or a narrower screen moves the camera back,
--- so the chosen plane always fills the room between the numbers and the arrows
+local SHOP: View = { turn = -8, up = 6, far = 28, along = 2, high = 1.7, fov = 32 }
+-- far is for the F/A-18 on a phone. A bigger plane or a narrower screen moves the camera back
 local function fit(): number
 	local jet = jets[selected]
 	local size = if not jet then Vector3.zero elseif jet:IsA("Model") then jet:GetExtentsSize() else (jet :: MeshPart).Size
 	local view = (workspace.CurrentCamera :: Camera).ViewportSize
-	return math.clamp((size.X + size.Z) / 54, 0.85, 1.35) * math.clamp(2.65 * view.Y / view.X, 1, 1.5)
+	return math.clamp((size.X + size.Z) / 54, 0.85, 1.35) * math.clamp(2.17 * view.Y / view.X, 0.92, 1.5)
 end
 local VIEWS: { [string]: View } = {
 	Skin = { turn = 6, up = 10, far = 64, along = 0, high = 2.2, fov = 27 },
@@ -613,6 +638,9 @@ local function moveCamera(dt: number, jump: boolean?)
 	local want = if editing then VIEWS[current] or VIEWS.Skin else SHOP
 	local k = if jump then 1 else 1 - math.exp(-dt * 5)
 	local wider = if editing then 1 else fit()
+	if swing > 0 then
+		eye.turn, swing = eye.turn + 16, 0
+	end
 	for name, value in want :: any do
 		local goal = if name == "turn" then value + turn elseif name == "far" then value * wider else value;
 		(eye :: any)[name] += (goal - (eye :: any)[name]) * k
@@ -643,7 +671,7 @@ local function movePins()
 	for i, one in put do
 		local pin, p = one.pin, one.p
 		local q = p + pin.Off
-		q = Vector2.new(math.clamp(q.X, 188, wide - 62), math.clamp(q.Y, 30, high - 160))
+		q = Vector2.new(math.clamp(q.X, 188, wide - 62), math.clamp(q.Y, if q.X < 350 then 78 else 30, high - 160))
 		for j = 1, i - 1 do -- the names do not lie on each other
 			local other = put[j].q
 			if math.abs(q.X - other.X) < 110 and math.abs(q.Y - other.Y) < 48 then
@@ -659,47 +687,20 @@ local function movePins()
 		pin.line.Rotation = math.deg(math.atan2(way.Y, way.X))
 	end
 end
-local function moveJets(dt: number)
-	local k = 1 - math.exp(-dt * 5)
-	for i, goal in goals do
-		local now = places[i]
-		if (now.Position - goal.Position).Magnitude > 0.02 then
-			places[i] = now:Lerp(goal, k)
-			Room.Put(jets[i], places[i])
-		end
-		local tag = tags[i]
-		local p = onRoot(Room.World(places[i]).Position + Vector3.new(0, 14.5, 0))
-		tag.Visible = i ~= selected and p.X > 200 -- not over the words on the left
-		tag.Position = UDim2.fromOffset(p.X, p.Y)
-	end
-end
-
 -- ===== taps and drags =====
 local TAP = 12 -- pixels
 local finger: InputObject? = nil
 local from, last = Vector2.zero, Vector2.zero
 local function nearest(p: Vector2)
-	local best, bestFar = nil :: number?, if editing then 90 else 120
-	if editing then
-		for i, pin in pins do
-			local far = (Vector2.new(pin.dot.Position.X.Offset, pin.dot.Position.Y.Offset) - p).Magnitude
-			if far < bestFar then
-				best, bestFar = i, far
-			end
+	local best, bestFar = nil :: number?, 90
+	for i, pin in pins do
+		local far = (Vector2.new(pin.dot.Position.X.Offset, pin.dot.Position.Y.Offset) - p).Magnitude
+		if far < bestFar then
+			best, bestFar = i, far
 		end
-		if best then
-			openGroup(pins[best].Slot)
-		end
-	else
-		for i, place in places do
-			local far = (onRoot(Room.World(place).Position + Vector3.new(0, 5, 0)) - p).Magnitude
-			if far < bestFar then
-				best, bestFar = i, far
-			end
-		end
-		if best and best ~= selected then
-			choose(best)
-		end
+	end
+	if best then
+		openGroup(pins[best].Slot)
 	end
 end
 pad.InputBegan:Connect(function(input)
@@ -714,7 +715,7 @@ UserInputService.InputChanged:Connect(function(input)
 		return
 	end
 	local at = Vector2.new(input.Position.X, input.Position.Y)
-	if editing and (at - from).Magnitude > TAP then
+	if (at - from).Magnitude > TAP then
 		turn = math.clamp(turn - (at.X - last.X) * 0.35, -100, 100)
 	end
 	last = at
@@ -723,7 +724,7 @@ UserInputService.InputEnded:Connect(function(input)
 	if finger and input == finger then
 		finger = nil
 		local at = Vector2.new(input.Position.X, input.Position.Y)
-		if gui.Enabled and (at - from).Magnitude <= TAP then
+		if gui.Enabled and editing and (at - from).Magnitude <= TAP then
 			nearest((at - root.AbsolutePosition) / scale.Scale)
 		end
 	end
@@ -846,12 +847,11 @@ local function open()
 		own = jets[1]
 	end
 	selected = 1
-	for i, plane in PLANES do -- the plane that is flown now stands in front
+	for i, plane in PLANES do -- first the plane that is flown now
 		if plane.Kind == Planes.Of(player) then
 			selected = i
 		end
 	end
-	setPlaces(true)
 	choose(selected)
 	edit(false)
 	gui.Enabled = true
@@ -860,8 +860,6 @@ local function open()
 		moveCamera(dt)
 		if editing then
 			movePins()
-		else
-			moveJets(dt)
 		end
 	end)
 end
