@@ -14,4 +14,4 @@ The same way as the F-14 (`../f14`; tools of `../f16` and `../fa18` are used fro
 - Moving: `Flaperon*` (inner flap), `Aileron*`, `Stab*`, `Rudder*` (hinge slanted: `geo.RH`), `Nozzle*`, `Gear*`, `Door*`. The origin of a piece is its hinge.
 - The dark skirt in front of the petals belongs to `Body` (painted, see `burn` in `paint.py`).
 - Middle of the jet: 8.9 m from the tip of the radome, .13 m below the axis of the nose (`MID`, `LIFT`), so it stands as high as the F-16. Span 19.8 studs.
-- Only the grey paint; the shop skins come later. Not in the game yet: it waits for the owner's yes.
+- Only the grey paint; the shop skins come later. `places.py` = hinges for the game, `build_in_studio.luau` = makes the jet, the hangar model and the signs from the uploaded files.
