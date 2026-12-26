@@ -1,7 +1,7 @@
 --!strict
 -- The hangar of the shop: a closed room high above the airfield. Only this client has it, and only
--- while the shop is open. Models: ReplicatedStorage.Hangar (F18 = the jet of today, Shape_* = dark
--- shapes of the jets that come later). Places are studs from the middle of the floor, +Z = to the viewer.
+-- while the shop is open. Models: ReplicatedStorage.Hangar, one for
+-- every plane that can be bought. Places are studs from the middle of the floor, +Z = to the viewer.
 local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -11,8 +11,8 @@ HangarRoom.Front = CFrame.new(4, 0, 6) * CFrame.Angles(0, math.pi - 0.75, 0) -- 
 HangarRoom.Back = { -- one place for every plane in Hangar.PLANES but the chosen one
 	CFrame.new(-16, 0, -46) * CFrame.Angles(0, math.pi - 0.6, 0),
 	CFrame.new(18, 0, -60) * CFrame.Angles(0, math.pi - 0.6, 0),
-	CFrame.new(48, 0, -34) * CFrame.Angles(0, math.pi - 0.9, 0),
-	CFrame.new(76, 0, -64) * CFrame.Angles(0, math.pi - 0.7, 0),
+	CFrame.new(41, 0, -38) * CFrame.Angles(0, math.pi - 0.9, 0),
+	CFrame.new(78, 0, -62) * CFrame.Angles(0, math.pi - 0.7, 0),
 	CFrame.new(-56, 0, -62) * CFrame.Angles(0, math.pi - 0.5, 0),
 	CFrame.new(-82, 0, -24) * CFrame.Angles(0, math.pi - 0.4, 0),
 	CFrame.new(84, 0, -20) * CFrame.Angles(0, math.pi - 0.9, 0),

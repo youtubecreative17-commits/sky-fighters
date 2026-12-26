@@ -35,14 +35,14 @@ local function real(id: string): Plane
 	local kind = Planes.Planes[id]
 	return { Model = kind.Model, Title = kind.Title, Text = kind.Text, Soon = false, Kind = kind }
 end
+-- A plane that is not ready yet: { Model = "Shape_F22", Title = "Скоро", Text = "Новый самолёт", Soon = true }.
+-- The dark shapes are in ServerStorage.HangarShapes; put them back into ReplicatedStorage.Hangar first.
 local PLANES: { Plane } = {
 	real("F18"),
 	real("F16"),
 	real("A10"),
 	real("F14"),
-	{ Model = "Shape_F22", Title = "Скоро", Text = "Новый самолёт", Soon = true },
-	{ Model = "Shape_SU27", Title = "Скоро", Text = "Новый самолёт", Soon = true },
-	{ Model = "Shape_EF", Title = "Скоро", Text = "Новый самолёт", Soon = true },
+	real("SU57"),
 }
 
 local gui, root = Ui.Screen("Hangar", 30)
