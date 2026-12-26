@@ -48,7 +48,7 @@ def fin(e, s, h, up):
     return None if p is None or (p - r).length > .2 else p - d * up
 
 
-SE, HE, WE = 12.98, 1.05, .85                       # emblem: middle (length, height along the fin) and size in metres
+SE, HE, WE = 12.98, .74, .85                       # emblem: middle (length, height along the fin) and size in metres
 v, uv, f = [], [], []
 for e in (1, -1):
     a, c, g = grid(lambda u, w: fin(e, SE + (.5 - u) * WE, HE + (w - .5) * WE, .03), 20, 20, e < 0)

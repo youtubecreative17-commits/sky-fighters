@@ -1,6 +1,6 @@
 -- Makes the MiG-29 of the game from the uploaded glb (run once in Studio, Edit, play stopped).
 -- Needs ServerStorage.JetTemplate_F14: its invisible boxes, flames and forces are used again.
-local MODEL, PATCHES = 113732748429171, 86373425421902
+local MODEL, PATCHES = 113732748429171, 98047643865284
 local PAINT = { ColorMap = 125818278138881, NormalMap = 137367398839533, RoughnessMap = 134463773307009, MetalnessMap = 131601291977957 }
 local DETAIL = { ColorMap = 84298864393378, NormalMap = 72790376691686, RoughnessMap = 83700706132220, MetalnessMap = 124375102704590 }
 local Insert, SS, RS = game:GetService("InsertService"), game:GetService("ServerStorage"), game:GetService("ReplicatedStorage")
