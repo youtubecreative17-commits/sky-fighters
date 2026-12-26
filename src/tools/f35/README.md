@@ -19,3 +19,5 @@ The same way as the Su-57 (tools of `../f16` and `../fa18` are used from here): 
 - `RudderR/L` turn about a slanted hinge (`up_fin(R0, FHI(R0))` to `up_fin(R1, FHI(R1))`), the tail planes about x at s = 13.95.
 - 36355 triangles on the ground, 30631 in flight, 30 pieces, largest 7836.
 - Not made yet: patches for emblem and stickers, shop card, places.json, scripts of the game (they come after his "yes"), the 6 skins.
+
+Into the game: `patches.py` (emblem on the fins, stickers on the nose), `cards.py` (shop pictures), `places.py` (hinges); then in Studio `build_in_studio.luau` and `install_scripts.luau` (asset ids are in them).

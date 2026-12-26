@@ -192,7 +192,7 @@ class Jet(p18.Jet):
             return self.decal(c, img, color, where, u, .5 - ((z if up is None else up) - zc) / hh, k)
         F = self.fin; n = marks.text(number, 120)
         c = on_side(13.55, 1.18, .86, n, ink, F, big, h)
-        c = on_side(12.75, .42, .50, marks.text('SF ' + number, 70), ink, F, big, h)
+        c = on_side(13.28, .42, .50, marks.text('SF ' + number, 70), ink, F, big, h)
         lo, hi = 1.84, 2.10; fl, ft = geo.FLE(h), geo.FTE(h)
         m = F & (h > lo) & (h < hi)
         c = np.where(m[:, None], mix(c, col(light), np.full(len(x), .85)), c)
@@ -204,7 +204,7 @@ class Jet(p18.Jet):
         for xc in (-3.95, 3.95): c = on_wing(xc, 10.05, 1.15, self.wing & self.up & ~self.flap, 1)
         for xc in (-3.95, 3.95): c = on_wing(xc, 10.05, 1.00, self.wing & self.down & ~self.flap, -1)
         T = self.of('Body') & self.fus & self.side & (s < 4.9) & (z < .7); N = self.of('Wings') & self.fus & self.side & (ax > 1.2) & ~self.pod
-        c = on_side(3.05, -.02, .56, n, ink, T, big)
+        c = on_side(2.75, -.02, .56, n, ink, T, big)
         c = on_side(6.45, -.55, .74, r, ink, N, big)
         for sc, zc, a, b, m in ((1.75, -.12, .36, .05, T), (5.95, -.14, .36, .05, N), (12.3, -.22, .36, .05, N)):       # formation lights
             m = m & (np.abs(s - sc) < a / 2) & (np.abs(z - zc) < b / 2); c = np.where(m[:, None], col('b9bd94')[None], c)
