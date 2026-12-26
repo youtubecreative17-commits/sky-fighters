@@ -19,7 +19,8 @@ HangarRoom.Back = { -- one place for every plane in Hangar.PLANES but the chosen
 }
 local HALF_X, BACK, FRONT, HIGH = 104, -92, 98, 42
 local rgb = Color3.fromRGB
-local DARK = rgb(56, 61, 68)
+local DARK = rgb(34, 36, 40)
+local KEY, FILL, RIM = 0.7, 0.4, 0.4 -- lamps on the chosen jet; brighter ones burn it to white on phones with weak graphics
 
 function HangarRoom.World(place: CFrame): CFrame
 	return ORIGIN * place
@@ -38,9 +39,9 @@ local function build(): Folder
 		return p
 	end
 	local plain = Enum.Material.SmoothPlastic
-	local steel = rgb(96, 104, 114)
+	local steel = rgb(52, 54, 58)
 	local deep, middle = FRONT - BACK, (FRONT + BACK) / 2
-	part(0, -1, middle, HALF_X * 2, 2, deep, rgb(128, 129, 127), Enum.Material.Concrete)
+	part(0, -1, middle, HALF_X * 2, 2, deep, rgb(86, 87, 88), Enum.Material.Concrete).Reflectance = 0.06
 	part(0, HIGH + 1, middle, HALF_X * 2, 2, deep, rgb(24, 27, 31), plain)
 	part(0, HIGH / 2, BACK - 1, HALF_X * 2, HIGH, 2, steel, plain)
 	part(0, HIGH / 2, FRONT + 1, HALF_X * 2, HIGH, 2, steel, plain)
@@ -94,8 +95,21 @@ local function build(): Folder
 		light.Face, light.Range, light.Brightness, light.Angle, light.Shadows, light.Color = Enum.NormalId.Bottom, 60, bright, angle, shadows, rgb(255, 243, 225)
 		light.Parent = p
 	end
-	lamp(Vector3.new(0, 0, 14), 1.8, 120, true)
-	lamp(Vector3.new(26, 0, 30), 1.25, 110, false)
+	-- the sun (LOOK) makes the relief and the shadow, these lamps make the chosen jet brighter than the
+	-- rest: one from the side of the sun, one opens the dark side, two from behind draw the edges
+	local function beam(from: Vector3, at: Vector3, bright: number, angle: number, color: Color3, shadows: boolean)
+		local p = part(0, 0, 0, 0.4, 0.4, 0.4, color, plain)
+		p.Transparency = 1
+		p.CFrame = ORIGIN * CFrame.lookAt(from, at)
+		local light = Instance.new("SpotLight")
+		light.Face, light.Range, light.Brightness, light.Angle, light.Shadows, light.Color = Enum.NormalId.Front, 60, bright, angle, shadows, color
+		light.Parent = p
+	end
+	local jet = HangarRoom.Front.Position + Vector3.new(0, 4, 0)
+	beam(jet + Vector3.new(-24, 26, 20), jet, KEY, 75, rgb(255, 238, 214), true)
+	beam(jet + Vector3.new(30, 10, 26), jet, FILL, 80, rgb(196, 214, 240), false)
+	beam(jet + Vector3.new(-26, 20, -30), jet, RIM, 70, rgb(214, 228, 255), false)
+	beam(jet + Vector3.new(28, 22, -28), jet, RIM, 70, rgb(255, 232, 204), false)
 	for _, back in HangarRoom.Back do
 		lamp(back.Position + Vector3.new(0, 0, 4), 1.1, 95, false)
 	end
@@ -112,9 +126,11 @@ function HangarRoom.Put(jet: PVInstance, place: CFrame)
 	jet:PivotTo(ORIGIN * place * CFrame.new(0, jet:GetAttribute("Stand") :: number, 0))
 end
 
--- light of the room instead of the sun
+-- Light of the room. The sun shines through the roof (no part of the room has a shadow) from the left
+-- above the camera: phones with weak graphics show the relief of the paint only in the light of the sun.
 local LOOK: { [string]: any } = {
-	Ambient = rgb(165, 168, 176), OutdoorAmbient = rgb(165, 168, 176), Brightness = 0, ExposureCompensation = 0.1, EnvironmentDiffuseScale = 0.3, EnvironmentSpecularScale = 0.6,
+	ClockTime = 14.75, GeographicLatitude = 52, ColorShift_Top = rgb(20, 12, 0), Brightness = 2.6,
+	Ambient = rgb(92, 92, 92), OutdoorAmbient = rgb(92, 92, 92), ExposureCompensation = 0.25, EnvironmentDiffuseScale = 0.12, EnvironmentSpecularScale = 1,
 }
 local before: { [string]: any } = {}
 local off: { Instance } = {}
