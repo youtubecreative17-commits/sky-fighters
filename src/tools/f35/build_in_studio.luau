@@ -86,6 +86,9 @@ for _, p in pieces do
 	else
 		detail:Clone().Parent = p
 	end
+	if p.Name == "Bays" then
+		p.DoubleSided = true -- the end walls have one side in the glb: from below they would be a hole
+	end
 	if string.match(p.Name, "^Gear") or string.match(p.Name, "^Door") then
 		p:SetAttribute("Wheels", true)
 	end
