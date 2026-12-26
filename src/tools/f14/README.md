@@ -19,3 +19,10 @@ The same way as the F-16 and F/A-18 (`../f16`, `../fa18`, their tools are used f
 - The intake duct must not share points with the lip, or duct and skin get the same place in the picture (black patches on the engine boxes).
 - `patches.py` = places for the emblem (fins) and stickers (nose), `cards.py` = shop pictures.
 - Only the grey paint so far; the shop skins, their glow and the light copy are not made for this jet yet.
+
+## In the game (place version 255)
+
+- `ServerStorage.JetTemplate_F14` (made from the F/A-18 template, because it has the flames), `ReplicatedStorage.Hangar.F14`, `ReplicatedStorage.JetCosmetics.F14`; way back: `ScriptBackup.*_before_f14`.
+- A piece from the glb stands in the game at `CFrame.Angles(0, pi, 0) * place - (0, 0.93, 0)`. Every hinge: `C0 = base:Inverse() * frame`, `C1 = piece:Inverse() * frame`; the base of `FlaperonL/R` is the wing, of all others the invisible root.
+- `JetParts`: wings are spread below 240 studs/s and fully back from 440 (full power without afterburner = 381, with it = 489). Parked on the carrier they stay back.
+- The invisible box `Wings` is 22 studs wide: about the folded span, so that the jet does not touch the parked ones.

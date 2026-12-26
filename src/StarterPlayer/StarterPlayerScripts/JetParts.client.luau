@@ -46,7 +46,7 @@ local KINDS: { [string]: Kind } = {
 -- how far each door of a bay opens, around the axis along the jet
 local DOORS: { [string]: number } = { Bay1L = -rad(92), Bay1R = rad(92), Bay2L = -rad(92), Bay2R = rad(92), BaySideL = -rad(105), BaySideR = rad(105) }
 local DOOR_OPEN, DOOR_HOLD, DOOR_CLOSE = 0.16, 0.8, 0.55 -- seconds
-local SPREAD, SWEPT = 260, 520 -- studs/s: slower = the wings are spread, faster = fully back
+local SPREAD, SWEPT = 240, 440 -- studs/s: slower = the wings are spread, faster = fully back (489 = afterburner in level flight)
 local SPIN = 350 -- studs; fans and guns farther than this do not turn
 
 type State = {

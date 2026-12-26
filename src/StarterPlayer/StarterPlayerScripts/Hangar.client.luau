@@ -740,7 +740,7 @@ local function edit(on: boolean)
 		for _, g in groups do -- pictures of this plane
 			for _, thing in g.Items do
 				local image = cards[thing.Id].button:FindFirstChild("Image")
-				if image and image:IsA("ImageLabel") and thing.Slot == "Skin" then
+				if image and image:IsA("ImageLabel") and (thing.Slot == "Skin" or thing.Slot == "Canopy") then
 					show(image, thing)
 				end
 			end
