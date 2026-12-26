@@ -87,13 +87,13 @@ PlaneConfig.Planes = {
 	},
 	SU57 = {
 		Id = "SU57", Item = "plane_su57", Title = "Су-57", Text = "Ракеты спрятаны внутри", Template = "JetTemplate_SU57", Model = "SU57",
-		Nozzles = { Vector3.new(-2.62, 0.24, 13.6), Vector3.new(2.62, 0.24, 13.6) },
+		Nozzles = { Vector3.new(-2.62, -0.69, 13.6), Vector3.new(2.62, -0.69, 13.6) },
 		Pins = {
-			Sticker = Vector3.new(-1.1, 0.4, -14), Skin = Vector3.new(-8, 0.5, 2), Canopy = Vector3.new(0, 2.4, -10.5),
-			Emblem = Vector3.new(-4.6, 2.4, 9.3), Trail = Vector3.new(-2.7, 0.3, 13),
+			Sticker = Vector3.new(-1.1, -0.5, -14), Skin = Vector3.new(-8, -0.4, 2), Canopy = Vector3.new(0, 1.5, -10.5),
+			Emblem = Vector3.new(-4.7, 1.5, 9.3), Trail = Vector3.new(-2.62, -0.69, 13),
 		},
 		Skins = {}, -- none yet: the hangar says so
-		CardImage = "", -- cards.png, not uploaded yet
+		CardImage = "rbxassetid://82208471167218",
 		Cards = { plane_su57 = 0, canopy_gold = 1 },
 		EmblemText = "На килях с двух сторон",
 	},
