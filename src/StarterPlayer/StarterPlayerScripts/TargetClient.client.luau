@@ -176,7 +176,7 @@ RunService:BindToRenderStep("TargetHUD", Enum.RenderPriority.Camera.Value + 3, f
 		local coins = stats and stats:FindFirstChild("Монеты") :: IntValue?
 		coinLabel.Text = `Монеты {coins and coins.Value or 0}`
 		local left = (player:GetAttribute("Rockets") or 0) :: number
-		ammoLabel.Text = (if isTouch() then "Ракеты " else "Ракеты (R) ") .. string.rep("●", left) .. string.rep("○", ((player:GetAttribute("MaxRockets") or Config.MaxRockets) :: number) - left)
+		ammoLabel.Text = (if isTouch() then "Ракеты " else "Ракеты (R) ") .. string.rep("●", left) .. string.rep("○", Config.MaxRockets - left)
 		ammoLabel.TextColor3 = if left > 0 then Color3.new(1, 1, 1) else RED
 	end
 	local t = hitTarget
