@@ -21,7 +21,7 @@ add(shared.PlaneConfig, "PlaneConfig.Planes = {", "} :: { [string]: Plane }", [=
 		Id = "F35", Item = "plane_f35", Title = "F-35", Text = "Ракеты и бомбы спрятаны внутри", Template = "JetTemplate_F35", Model = "F35",
 		Nozzles = { Vector3.new(0, -0.965, 9.6) },
 		Pins = {
-			Sticker = Vector3.new(-1.2, -1, -9), Skin = Vector3.new(-6, -0.7, 3), Canopy = Vector3.new(0, 1.2, -9.9),
+			Sticker = Vector3.new(-1.2, -1, -9), Skin = Vector3.new(-5.5, -0.7, 0.5), Canopy = Vector3.new(0, 1.2, -9.9),
 			Emblem = Vector3.new(-3.1, 0.6, 6.6), Trail = Vector3.new(0, -0.965, 9.2),
 		},
 		Skins = {}, -- none yet: the hangar says so
