@@ -12,5 +12,6 @@ The same way as the F-15 (`../f15`, `../fa18`, `../f16`; their tools are used fr
 - 4 rockets, fired in pairs: `Rocket1/2` on the wing tips, `3/4` on the outer pylons. No bombs. `TankR/L` only for looks. Number 105.
 - Moving: `Flaperon` (inner flap), `Aileron`, one `Rudder`, `Stab` (whole tail plane), `NozzleR/L`, `Gear*`, `Door*`. Origin of a piece = its hinge; the axes are in `render.py`.
 - Unlike the sheet, as on the real jet: two engines with small nozzles, one wheel on the nose leg, plate in front of the wing root, slots for air on both sides of the tail, two guns on the nose.
-- `cards.py`, `patches.py`, `places.py` are still copies of the F-15 (two fins!): change them before the jet goes into the game.
-- Only the grey paint. Not in the game yet.
+- `patches.py` (one fin: emblem on both sides; stickers on the nose), `cards.py` (shop card), `places.py` (hinges for Studio).
+- `build_in_studio.luau`, then `install_scripts.luau` put the plane into the game (asset ids are in them). Speed, turning, health were already in PlaneConfig under the Id `F5`.
+- Only the grey paint.

@@ -1,4 +1,4 @@
-"""Places for the emblem (outer side of both fins) and the stickers (nose), -> SF_F5_patches.glb.   python3 patches.py <out dir>
+"""Places for the emblem (both sides of the fin) and the stickers (nose), -> SF_F5_patches.glb.   python3 patches.py <out dir>
 u goes to the nose on both sides, v up, as on the patches of the F/A-18."""
 import bpy, sys, math
 import numpy as np
@@ -41,21 +41,19 @@ def grid(at, n, m, flip):
 
 
 def fin(e, s, h, up):
-    """a place on the outer side of an upright fin"""
-    to = lambda q: Vector((q[0] * e * K, (MID - q[1]) * K, (q[2] + LIFT) * K))
-    o, r = to(geo.up_fin(h, s, 1.)), to(geo.up_fin(h, s, 0.)); d = (r - o).normalized()
-    p, n, _, _ = T.ray_cast(o, d)
-    return None if p is None or (p - r).length > .2 else p - d * up
+    """a place on one side of the fin"""
+    p, n, _, _ = T.ray_cast(Vector((e * 4, (MID - s) * K, (h + LIFT) * K)), Vector((-e, 0, 0)))
+    return None if p is None or p.x * e < 0 or abs(p.x) > .3 else p + Vector((e * up, 0, 0))
 
 
-SE, HE, WE = 17.05, .62, .92                       # emblem: middle (length, height along the fin) and size in metres
+SE, HE, WE = 11.62, 1.14, .58                       # emblem: middle (length, height) and size in metres
 v, uv, f = [], [], []
 for e in (1, -1):
     a, c, g = grid(lambda u, w: fin(e, SE + (.5 - u) * WE, HE + (w - .5) * WE, .03), 20, 20, e < 0)
     n = len(v); v += a; uv += c; f += [[n + i for i in q] for q in g]
 mesh('Emblem', v, uv, f)
 
-SS, LS, HS, ZS = 4.00, 1.95, .80, -.20                        # sticker: middle, length, height, level
+SS, LS, HS, ZS = 2.95, 1.75, .58, -.50                        # sticker: middle, length, height, level
 def nose(e):
     rows = {}
     def at(u, w):
