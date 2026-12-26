@@ -16,4 +16,6 @@ The same way as the Su-57 (`../su57`; tools of `../fa18` and `../f16` are used f
 - Weapon bays: `Bays` = the inside; `Bay1L/R` outer and `Bay2L/R` inner doors of the two main bays (92 degrees about an axis along the jet, opposite ways);
   `BaySideL/R` side doors, hinge = upper edge, slightly slanted (`side_at(SIDE[0], T0)` to `side_at(SIDE[1], T0)`), 112 degrees.
 - `Rocket1..6` long ones in the main bays (1-3 right, 4-6 left), `Rocket7` right and `Rocket8` left side bay. The game is to count 12: refill behind closed doors, as on the Su-57.
-- Not made yet: places for emblem and stickers, shop card, Studio scripts, the 6 shop skins.
+- Into the game: `patches.py` (emblem on the fins, stickers on the nose), `cards.py` (shop pictures), `places.py` (hinges); then in Studio
+  `build_in_studio.luau` and `install_scripts.luau` (asset ids are in them). In the game `Bay2*` is called `BayMid*`, `Nozzle*` is `Duct*`, rockets have other numbers (`NAMES`).
+- Not made yet: the 6 shop skins.
