@@ -231,6 +231,7 @@ def build():
     zf = half(3.17, True, .03)
     b.loft([[(.100, 3.17, zf - .02), (.078, 3.17, zf + .010), (.056, 3.17, zf + .042), (-.056, 3.17, zf + .042), (-.078, 3.17, zf + .010), (-.100, 3.17, zf - .02)],
             [(.05, 3.10, zf - .05), (.04, 3.10, zf - .04), (.03, 3.10, zf - .034), (-.03, 3.10, zf - .034), (-.04, 3.10, zf - .04), (-.05, 3.10, zf - .05)]], SKIN, closed=False)
+    b.box(-.066, .066, 3.160, 3.215, zf - .04, zf + .044, SKIN)          # closes the tip of the frame
     for s, w in ((BOWS[0], .080), (BOWS[1], .075)):
         b.loft([[(x, s, z) for x, _, z in canopy_ring(s, -.022)], canopy_ring(s, .012), canopy_ring(s + w, .012), [(x, s + w, z) for x, _, z in canopy_ring(s + w, -.022)]], SKIN, closed=False)
     b.loft([canopy_ring(s, .004) for s in (C1 - .01, 5.56, 5.65, 5.74, 5.82, 5.90, 5.96, 6.0)], SKIN, False, True, closed=False)

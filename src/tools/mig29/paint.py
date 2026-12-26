@@ -192,8 +192,8 @@ class Jet(p18.Jet):
         w = np.interp(s, [q[0] for q in geo.CANOPY], [q[1] for q in geo.CANOPY])
         deck = self.fus & (s > 3.20) & (s < geo.C1 - .01) & (self.ax < w - .030) & (self.nz > .1) & (self.z > .6) & (self.z < 1.06)
         # black field against the sun in front of the windscreen
-        front = self.fus & (s > 2.66) & (s < 3.30) & (self.ax < .16 + .10 * (s - 2.66)) & (self.z > .7)
-        c = mix(c, col('24272b'), front * .80)
+        front = self.fus & (s > 2.66) & (s < 3.30) & (self.z > .7)
+        c = mix(c, col('24272b'), front * .80 * (1 - step(-.008, .008, self.ax - .16 - .10 * (s - 2.66))))
         return np.clip(mix(c, col('17191c'), deck * .92), 0, 1)
 
     def signs(self, c, ink, light, number='129', band=None, big=.9, **_):
