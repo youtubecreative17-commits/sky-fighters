@@ -13,5 +13,6 @@ The same way as the F-14 and F/A-18 (`../f14`, `../fa18`, `../f16`; their tools 
 - 10 rockets, fired in pairs: `Rocket1/2` outer pylons, `3/4` and `5/6` on the pylon of the tank, `7/8` and `9/10` on the conformal tanks beside the intakes. `Bomb1/2` below the conformal tanks. `TankR/L` only for looks.
 - Moving: `Flaperon` (inner flap), `Aileron`, `Rudder`, `Stab` (whole tail plane), `Nozzle`, `Gear*`, `Door*`. Origin of a piece = its hinge; the axes are in `render.py`.
 - Unlike the sheet, as on the real jet: one wheel on every leg, conformal tanks, step in the front edge of the tail plane, pods below the intakes.
-- `patches.py` = places for the emblem (fins) and stickers (nose), `cards.py` = shop pictures (not drawn yet).
-- Only the grey paint. NOT in the game yet: the owner sees the pictures first.
+- `patches.py` = places for the emblem (fins) and stickers (nose), `cards.py` = shop pictures.
+- `build_in_studio.luau`, then `install_scripts.luau` put the plane into the game (asset ids are in them). `places.py` = the hinges for them.
+- Only the grey paint. Approved for the game on 26 Dec 2026.

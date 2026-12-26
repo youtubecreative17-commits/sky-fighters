@@ -4,7 +4,7 @@ import sys, json, subprocess, pathlib
 from PIL import Image
 OUT = sys.argv[1]; HERE = pathlib.Path(__file__).resolve().parent
 ORDER = ['grey', 'canopy']
-VIEW = dict(cam=[-31, 28, 15.5], look=[0, -.5, 0], lens=47, gear=0, scene='studio', clear=1, size=[1024, 560], samples=20, exp=0)
+VIEW = dict(cam=[-31, 28, 15.5], look=[0, .6, 0], lens=43, gear=0, scene='studio', clear=1, size=[1024, 560], samples=20, exp=0)
 sheet = Image.new('RGBA', (512, 512))
 box = None
 for i, k in enumerate(ORDER):
