@@ -22,6 +22,6 @@ For the game:
     python3 patches.py OUT; python3 cards.py OUT; python3 places.py OUT
 
 - `patches.py`: `Emblem` (right fin) and `EmblemL` (left fin) turn with the fins: in Studio they get the attribute `On` = "RudderR" / "RudderL" and an `Offset` measured from that fin.
-- `places.py` -> `places.json`: attributes `Rail1..11`, `Pylon1..2` and the axes of the slanted hinges (flaperons, ailerons, levcons, fins).
+- `places.py` -> `places.json`: axes of the slanted hinges (flaperons, ailerons, levcons, fins). `build_in_studio.luau` makes the template, the jet of the hangar and the signs from the uploaded glb.
 - `JetParts.client.luau`, `KINDS.SU57`: the doors open when the number of rockets or bombs goes down. Rocket n stands in place (n - 1) % 4 + 1.
   While the doors are closed, `Bays`, rockets and bombs are not drawn.

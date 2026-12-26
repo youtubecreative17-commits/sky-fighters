@@ -7,9 +7,6 @@ local Insert, SS, RS = game:GetService("InsertService"), game:GetService("Server
 local LOW = Vector3.new(0, 0.93, 0) -- the middle of the jet is that much above the zero of the glb
 
 local v = Vector3.new
--- places.json, before LOW is taken off
-local PLACE = { v(0.436, -0.323, -6.107), v(-0.436, -0.323, -6.107), v(4.607, -0.079, -2.757), v(-4.607, -0.079, -2.757) }
-local BOMB = { v(0.436, -0.297, 4.973), v(-0.436, -0.297, 4.973) }
 -- the hinge of each moving piece: place, x axis, y axis (from model.blend and places.json)
 local AXES: { [string]: { Vector3 } } = {
 	AileronL = { v(-8.524, 0.432, 5.682), v(0.9864, 0.0217, 0.1628), v(0, 1, 0) },
@@ -97,12 +94,6 @@ end
 jet:SetAttribute("Plane", "SU57")
 jet:SetAttribute("Rockets", 11)
 jet:SetAttribute("Bombs", 2)
-for i = 1, 11 do
-	jet:SetAttribute("Rail" .. i, PLACE[(i - 1) % 4 + 1] - LOW)
-end
-for i = 1, 2 do
-	jet:SetAttribute("Pylon" .. i, BOMB[i] - LOW)
-end
 jet.Visual:ClearAllChildren()
 local root = jet.PrimaryPart :: BasePart
 local BOXES = {
@@ -135,6 +126,12 @@ for _, from in pieces do
 		w.Parent = p
 	end
 	p.Parent = jet.Visual
+end
+for i = 1, 11 do -- where rocket i leaves; the 4 places are used again and again
+	jet:SetAttribute("Rail" .. i, jet.Visual["Rocket" .. (i - 1) % 4 + 1].Position)
+end
+for i = 1, 2 do
+	jet:SetAttribute("Pylon" .. i, jet.Visual["Bomb" .. i].Position)
 end
 jet.Parent = SS
 

@@ -90,7 +90,7 @@ PlaneConfig.Planes = {
 		Nozzles = { Vector3.new(-2.62, -0.69, 13.6), Vector3.new(2.62, -0.69, 13.6) },
 		Pins = {
 			Sticker = Vector3.new(-1.1, -0.5, -14), Skin = Vector3.new(-8, -0.4, 2), Canopy = Vector3.new(0, 1.5, -10.5),
-			Emblem = Vector3.new(-4.7, 1.5, 9.3), Trail = Vector3.new(-2.62, -0.69, 13),
+			Emblem = Vector3.new(-5.6, 3.4, 11.4), Trail = Vector3.new(-2.62, -0.69, 13),
 		},
 		Skins = {}, -- none yet: the hangar says so
 		CardImage = "rbxassetid://82208471167218",
