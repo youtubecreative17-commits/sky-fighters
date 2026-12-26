@@ -47,11 +47,13 @@ for name, p in P.items():
                         if g in left: left.discard(g); todo.append(g)
             if all(len(ed.link_faces) == 2 for f in isle for ed in f.edges): fix += list(isle)
         bmesh.ops.recalc_face_normals(bm, faces=fix)
-    bad = []
+    bad = [f for f in bm.faces if name == 'Cockpit' and f[lay] == geo.STRAP and f.normal.y < -.9]      # belts look forward
     if name == 'Body':               # the ducts are seen from inside
         for e in (1, -1):
             duct = [f for f in bm.faces if f[lay] == geo.INTAKE and f.calc_center_median().x * e > 0]
             if sum(f.normal.x * (f.calc_center_median().x - e * .93 * K) * f.calc_area() for f in duct) > 0: bad += duct
+        hole = [f for f in bm.faces if f[lay] == geo.DARK and (lambda c: abs(c.x + .235 * K) < .1 * K and .79 < -c.y / K < 1.02 and c.z / K < -1.15)(f.calc_center_median())]      # around the gun
+        if sum(f.normal.z * (f.calc_center_median().z + 1.27 * K) * f.calc_area() for f in hole) > 0: bad += hole
     if name.startswith('GearM') or name == 'GearNose':      # the open dishes of the wheels
         wx = 0 if name == 'GearNose' else 1.37 * K * (1 if name[-1] == 'R' else -1)
         bad = [f for f in bm.faces if f[lay] == geo.HUB and f.normal.x * (f.calc_center_median().x + piv[0] - wx) < 0]

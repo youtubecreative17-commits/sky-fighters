@@ -19,7 +19,7 @@ def line(rows, s):
 
 # ---- fuselage without the back: s, half width, top, widest, bottom ----
 BODY = [
-    (.02, .185, -.745, -.80, -.865), (.05, .215, -.730, -.81, -.905), (.12, .255, -.710, -.83, -.985), (.22, .290, -.685, -.85, -1.075), (.34, .320, -.655, -.86, -1.165), (.44, .342, -.630, -.86, -1.200),
+    (.02, .185, -.745, -.80, -.865), (.05, .215, -.730, -.81, -.900), (.12, .255, -.710, -.83, -.982), (.22, .290, -.685, -.85, -1.099), (.30, .312, -.665, -.86, -1.192), (.36, .325, -.650, -.86, -1.208), (.44, .342, -.630, -.86, -1.222),
     (.90, .425, -.510, -.84, -1.290), (1.60, .515, -.350, -.76, -1.370), (2.20, .568, -.235, -.68, -1.405), (2.80, .600, -.150, -.60, -1.420), (3.70, .618, -.075, -.52, -1.425), (4.55, .615, -.030, -.46, -1.425),
     (5.40, .575, .030, -.42, -1.425), (6.50, .540, .080, -.38, -1.425), (7.80, .520, .110, -.34, -1.410), (8.80, .500, .150, -.27, -1.300), (9.60, .475, .230, -.18, -1.110), (10.3, .455, .310, -.09, -.920),
     (11.0, .450, .365, .00, -.725), (11.8, .425, .390, .08, -.500), (12.6, .380, .430, .16, -.290), (13.2, .335, .480, .22, -.170), (13.8, .270, .500, .25, -.070), (14.15, .185, .475, .27, .060), (14.28, .115, .420, .29, .160)]
@@ -27,7 +27,7 @@ NR = 56
 
 
 def expo(s, up):
-    return table([(0, 3.2), (.44, 2.8), (1.6, 2.5), (3.7, 2.9), (5.4, 2.4), (9.0, 1.9), (11, 2.0), (14.3, 2.0)], s)[0] if up else table([(0, 3.6), (.44, 3.2), (1.6, 3.0), (3.7, 3.6), (8, 3.4), (10.3, 2.3), (12, 2.0), (14.3, 2.0)], s)[0]
+    return table([(0, 3.2), (.44, 2.8), (1.6, 2.5), (3.7, 2.9), (5.4, 2.4), (9.0, 1.9), (11, 2.0), (14.3, 2.0)], s)[0] if up else table([(0, 4.6), (.30, 4.6), (.60, 3.5), (1.6, 3.0), (3.7, 3.6), (8, 3.4), (10.3, 2.3), (12, 2.0), (14.3, 2.0)], s)[0]
 
 
 def half(s, up, x):
@@ -45,10 +45,10 @@ def ring(s):
 
 # ---- engine pods at the sides: s, inner x, outer x, top, bottom, roundness of the corners (2 = ellipse) ----
 T0 = 4.52
-NEX, NEZ, NER, NES = .690, -.810, .300, 10.42          # nozzle: middle, radius, place
+EX, EZ, ER, ES = .690, -.810, .300, 10.42          # nozzle: middle, radius, place
 POD = [
     (T0, .660, 1.290, -.020, -1.040, 2.35), (4.80, .620, 1.318, .035, -1.150, 2.40), (5.20, .560, 1.330, .075, -1.270, 2.50), (5.80, .440, 1.332, .098, -1.360, 2.60), (6.60, .330, 1.325, .105, -1.415, 2.70),
-    (7.50, .270, 1.300, .100, -1.430, 2.70), (8.30, .250, 1.250, .055, -1.395, 2.60), (9.00, .265, 1.180, -.050, -1.325, 2.45), (9.60, .300, 1.100, -.210, -1.240, 2.25), (10.10, .355, 1.030, -.400, -1.155, 2.08), (NES, .390, .990, -.510, -1.110, 2.0)]
+    (7.50, .270, 1.300, .100, -1.430, 2.70), (8.30, .250, 1.250, .055, -1.395, 2.60), (9.00, .265, 1.180, -.050, -1.325, 2.45), (9.60, .300, 1.100, -.210, -1.240, 2.25), (10.10, .355, 1.030, -.400, -1.155, 2.08), (ES, .390, .990, -.510, -1.110, 2.0)]
 NT = 44
 
 
@@ -142,7 +142,7 @@ def canopy_ring(s, grow=0.0, n=26):
     return [((lambda a: (w * cos(a) * (1 + .08 * sin(a)**3), s, zb + (top - zb) * sin(a)**.86))(pi * k / n)) for k in range(n + 1)]
 
 
-DS, DZ = -1.27, -.70          # the pilot of the F-16 moved to here
+DS, DZ = -1.12, -.76          # the pilot of the F-16 moved to here
 
 # ---- load.  pylons: x, front, depth below the wing ----
 PY = {1: (2.02, 5.62, .36), 2: (2.78, 5.86, .37), 3: (3.56, 6.08, .36), 4: (4.32, 6.22, .35), 5: (5.06, 6.62, .27)}
@@ -169,7 +169,7 @@ def ground_rocket(p, x, s, z, L, r):
 def build():
     P = {}
     b = Part('Body')
-    ss = [.02, .05, .12, .22, .34, .44, .60, .80, 1.05, 1.35, 1.65, 1.92, 2.08, 2.20, 2.40, 2.65, 2.9, 3.2, 3.5, S0, 4.0, 4.35, 4.7, 5.1, 5.6, 6.2, 6.9, 7.6, 8.2, 8.7, 9.1, 9.5, 9.9, 10.3, 10.7, 11.1, 11.5, 11.9, 12.3, 12.7, 13.1, 13.5, 13.8, 14.0, 14.15, 14.23, 14.28]
+    ss = [.02, .05, .12, .22, .30, .36, .44, .60, .80, 1.05, 1.35, 1.65, 1.92, 2.08, 2.20, 2.40, 2.65, 2.9, 3.2, 3.5, S0, 4.0, 4.35, 4.7, 5.1, 5.6, 6.2, 6.9, 7.6, 8.2, 8.7, 9.1, 9.5, 9.9, 10.3, 10.7, 11.1, 11.5, 11.9, 12.3, 12.7, 13.1, 13.5, 13.8, 14.0, 14.15, 14.23, 14.28]
     c0, c1 = ss.index(2.20), ss.index(S0)
     b.loft([ring(s) for s in ss], SKIN, True, True, skip=lambda i, k: c0 <= i < c1 and (k < 6 or k >= NR - 6))
     bs = [S0, 3.8, 3.95, 4.15, 4.4, 4.7, 5.0, 5.4, 5.9, 6.5, 7.2, 8.0, 8.8, 9.5, 10.1, 10.7, 11.2]
@@ -177,12 +177,12 @@ def build():
 
     r = Part('r')
     # ---- pod: intake, engine, plain nozzle ----
-    st = [4.62, 4.80, 5.05, 5.35, 5.7, 6.1, 6.6, 7.1, 7.6, 8.05, 8.5, 8.9, 9.3, 9.65, 9.95, 10.2, NES]
+    st = [4.62, 4.80, 5.05, 5.35, 5.7, 6.1, 6.6, 7.1, 7.6, 8.05, 8.5, 8.9, 9.3, 9.65, 9.95, 10.2, ES]
     lip = [raked(pod(T0, i, T0 + a)) for i, a in ((.062, .055), (.046, .012), (.030, -.012), (.015, -.010), (.004, .018))]
     r.loft(lip + [raked(pod(s), blend(s)) for s in st], SKIN)
     # the duct starts 3 mm off the lip: with shared points both would get the same place in the picture
     r.loft([raked(pod(T0, .065, T0 + .053)), *(raked(pod(s, q), blend(s)) for s, q in ((4.80, .085), (5.2, .120), (5.8, .17), (6.5, .23))), pod(7.0, .28, k=.8)][::-1], INTAKE, True)
-    r.loft([pod(NES), pod(NES, .014, NES + .012), pod(NES, .10, NES + .012)], SKIN)
+    r.loft([pod(ES), pod(ES, .014, ES + .012), pod(ES, .10, ES + .012)], SKIN)
     # plate that keeps the slow air of the fuselage out of the intake
     r.loft([[(x0, s, zt), (x1, s, zt), (x1, s, zb), (x0, s, zb)][::-1] for s, x0, x1, zt, zb in ((4.22, .56, .612, -.25, -.95), (4.50, .55, .650, -.12, -1.04), (4.80, .50, .690, -.08, -1.12), (5.3, .45, .70, -.06, -1.15))], SKIN, True, True)
     # ---- wing, tip pod, pylons ----
@@ -208,7 +208,7 @@ def build():
     q = [full(STIP - .10), full(STIP - .05), (STIP - .012, SL(STIP) + .06, ST(STIP) - .02), (STIP, SL(STIP) + .22, ST(STIP) - .08)]; surface(r, q, [0] * 4, [1] * 4, stab_at, .040)
     el = Part('StabR', stab_at(1.4, SH(1.4), 0)); q = [full(x) for x in (.51, 1.1, 1.75, STIP - .112)]; surface(el, q, [cut(a) + .010 for a in q], [1] * 4, stab_at, .040)
     # ---- scoops on the pods and at the tail ----
-    for x0, x1, s, L in ((.66, .84, 8.55, .55), (.98, 1.12, 7.75, .40)):
+    for x0, x1, s, L in ((.62, .80, 8.80, .50), (.90, 1.02, 8.95, .36)):
         r.loft([[(x0, a, pod_edge(a, x0, True) - .04), (x1, a, pod_edge(a, x1, True) - .04), (x1 - .02, a, pod_edge(a, x1, True) + h), (x0 + .02, a, pod_edge(a, x0, True) + h)][::-1] for a, h in ((s, .055), (s + .08, .070), (s + L * .5, .055), (s + L, -.01))], SKIN, True, True)
     r.loft([[(x, a, z) for x, z in ((.375 + w, .245 + h), (.375 + w, .245 - h), (.30, .245 - h), (.30, .245 + h))] for a, w, h in ((10.55, .055, .035), (10.75, .085, .055), (11.15, .055, .04), (11.45, .00, .02))], SKIN, True, True)
     b.join(r); b.join(r.mirror('l'))
@@ -235,7 +235,7 @@ def build():
         for s in CS:
             w, _ = table(CANOPY, s); z, z2 = half(s, True, w), half(s, True, min(w + .045, table(BODY, s)[0] * .985))
             q = [(e * (w + .050), s, z2 - .025), (e * (w + .028), s, z + .012), (e * (w + .006), s, z + .044), (e * (w - .028), s, z + .044)]; rows.append(q if e < 0 else q[::-1])
-        b.loft([q[::-1] for q in rows], SKIN, closed=False)
+        b.loft([q[::-1] for q in rows], SKIN, True, True)
         rail = []
         for s in [q for q in CS if 1.98 < q < BOW + .05]:
             w, top = table(CANOPY, s); zb = half(s, True, w) - .012; pt = lambda a, g_: (e * (w + g_) * cos(a) * (1 + .08 * sin(a)**3), s, zb + (top + g_ - zb) * sin(a)**.86); rail.append([pt(.98, -.012), pt(.98, .013), pt(1.09, .013), pt(1.09, -.012)])
@@ -243,11 +243,11 @@ def build():
         b.loft([[(x, s, z) for x, _, z in (canopy_ring(s, .010)[i] for i in ((0, 1, 2) if e > 0 else (26, 25, 24)))] for s in (S0 - .10, S0)], SKIN, closed=False)
     s0 = CANOPY[0][0]; zf = half(s0, True, .03)
     b.loft([[(.110, s0, zf - .02), (.085, s0, zf + .012), (.060, s0, zf + .044), (-.060, s0, zf + .044), (-.085, s0, zf + .012), (-.110, s0, zf - .02)],
-            [(.04, s0 - .12, zf - .05), (.035, s0 - .12, zf - .045), (.03, s0 - .12, zf - .038), (-.03, s0 - .12, zf - .038), (-.035, s0 - .12, zf - .045), (-.04, s0 - .12, zf - .05)]], SKIN, closed=False)
+            [(.04, s0 - .12, zf - .05), (.035, s0 - .12, zf - .045), (.03, s0 - .12, zf - .038), (-.03, s0 - .12, zf - .038), (-.035, s0 - .12, zf - .045), (-.04, s0 - .12, zf - .05)]], SKIN, True, True)
     for s, w in ((BOW, .075), (S0 - .075, .075)):
-        b.loft([[(x, s, z) for x, _, z in canopy_ring(s, -.024)], canopy_ring(s, .013), canopy_ring(min(s + w, S0), .013), [(x, s + w, z) for x, _, z in canopy_ring(min(s + w, S0), -.024)]], SKIN, closed=False)
+        b.loft([[(x, s, z) for x, _, z in canopy_ring(s, -.024)], canopy_ring(s, .013), canopy_ring(min(s + w, S0), .013), [(x, s + w, z) for x, _, z in canopy_ring(min(s + w, S0), -.024)], [(x, s, z) for x, _, z in canopy_ring(s, -.024)]], SKIN, closed=False)
     roof = [q for q in CS if q > BOW]; roof = [BOW + .02] + roof
-    b.loft([canopy_ring(s, .008)[9:18] for s in roof], SKIN, closed=False); b.loft([canopy_ring(s, -.016)[9:18][::-1] for s in roof], DARK, closed=False)      # armour above the pilot
+    b.loft([canopy_ring(s, .008)[9:18] + canopy_ring(s, -.016)[9:18][::-1] for s in roof], SKIN, True, True)      # armour above the pilot
     b.loft([[(x, s, z) for x, z in ((-.085, a), (.085, a), (.070, c), (-.070, c))] for s, a, c in ((2.90, .50, .60), (2.95, .50, .70), (3.12, .55, .72), (3.40, .59, .645))], SKIN, True, True)      # box of the mirror
 
     # ---- small things ----
@@ -272,12 +272,12 @@ def build():
     for p in (fl, al, el): n = p.name[:-1]; P[n + 'R'], P[n + 'L'] = p, p.mirror(n + 'L')
 
     # ---- nozzle: plain tube with a cone inside, no afterburner ----
-    z = Part('ExhaustR', (NEX, NES, NEZ)); circ = lambda s, q: [(NEX + q * cos(2 * pi * i / 40), NES + s, NEZ + q * sin(2 * pi * i / 40)) for i in range(40)]
-    z.loft([circ(-.02, .268), circ(.02, .272), circ(.10, .268), circ(.105, .262), circ(.115, .262), circ(.12, .268), circ(.26, .258), circ(.275, .250)], METAL, True)
+    z = Part('ExhaustR', (EX, ES, EZ)); circ = lambda s, q: [(EX + q * cos(2 * pi * i / 40), ES + s, EZ + q * sin(2 * pi * i / 40)) for i in range(40)]
+    z.loft([circ(-.78, .285), circ(-.03, .285), circ(.02, .272), circ(.10, .268), circ(.105, .262), circ(.115, .262), circ(.12, .268), circ(.26, .258), circ(.275, .250)], METAL, True)
     z.loft([circ(.275, .250), circ(.272, .240), circ(.10, .248), circ(-.25, .262), circ(-.60, .268)], HOT)
     z.loft([circ(-.60, .268), circ(-.62, .13)], HOT); z.loft([circ(-.62, .13), circ(-.45, .120), circ(-.20, .070), circ(-.06, .015)], METAL, False, True)
     for i in range(8):
-        a = 2 * pi * i / 8 + .2; z.tube((NEX + .10 * cos(a), NES - .45, NEZ + .10 * sin(a)), (NEX + .258 * cos(a), NES - .42, NEZ + .258 * sin(a)), .013, .013, STEEL, 3, False)
+        a = 2 * pi * i / 8 + .2; z.tube((EX + .10 * cos(a), ES - .45, EZ + .10 * sin(a)), (EX + .258 * cos(a), ES - .42, EZ + .258 * sin(a)), .013, .013, STEEL, 3, False)
     P['ExhaustR'], P['ExhaustL'] = z, z.mirror('ExhaustL')
 
     # ---- tanks, bombs, rockets ----
@@ -305,13 +305,13 @@ def build():
     for e in (1, -1):      # ledges between the tub and the frame
         q = []
         for s in (2.22, 2.45, 2.7, 3.0, 3.35, S0 - .02): wc = table(CANOPY, s)[0]; q.append([(e * line([(a[0], a[1]) for a in T], s), s, line([(a[0], a[3]) for a in T], s)), (e * (wc - .010), s, half(s, True, wc) + .034)])
-        c.loft(q[::-1] if e > 0 else q, DARK, closed=False)
-    c.loft([[(x, s, z) for x, z in ((-w, h - .10), (-w, h * 1.0), (-w * .55, h + .035), (w * .55, h + .035), (w, h * 1.0), (w, h - .10))] for s, w, h in ((2.06, .15, -.190), (2.16, .22, -.140), (2.38, .28, -.085))], DARK, True, True)
-    c.box(-.085, .085, 2.30, 2.54, -.06, -.015, DARK, .8, .05)
+        c.loft(q if e > 0 else q[::-1], DARK, closed=False)
+    c.loft([[(x, s, z) for x, z in ((-w, h - .10), (-w, h * 1.0), (-w * .55, h + .035), (w * .55, h + .035), (w, h * 1.0), (w, h - .10))] for s, w, h in ((2.10, .17, -.175), (2.20, .25, -.110), (2.45, .29, -.060))], DARK, True, True)
+    c.box(-.085, .085, 2.32, 2.54, -.04, -.010, DARK, .8, .05)
     for x in (-.083, .073): c.box(x, x + .010, 2.42, 2.52, -.02, .145, DARK, 1, .06)
     g18.crew(c, DS, DZ)
     wall = [(x * .97, S0 - .03, z - .014) for x, _, z in canopy_ring(S0)]      # armour behind the seat
-    c.add(wall, [tuple(range(len(wall)))], DARK); c.add(wall, [tuple(reversed(range(len(wall))))], DARK)
+    c.add(wall, [tuple(reversed(range(len(wall))))], DARK); c.add([(x, s + .004, z) for x, s, z in wall], [tuple(range(len(wall)))], DARK)
     c.box(-.22, .22, S0 - .16, S0 - .035, -.10, .42, DARK, .75)
     for e in (1, -1): c.tube((e * .24, 3.42, .0), (e * .16, S0 - .05, .40), .018, .014, METAL, 6)
     P['Cockpit'] = c

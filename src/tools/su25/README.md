@@ -1,0 +1,18 @@
+# Su-25, after the reference sheet of 26 Dec 2026 and the real jet
+
+The same way as the F-5 (`../f5`, `../fa18`, `../f16`; their tools are used from here). The shape follows the real jet where the sheet is wrong.
+
+    python3 build.py OUT; python3 bake.py OUT Paint 4096; python3 bake.py OUT Detail 2048
+    python3 paint.py OUT surface; python3 paint.py OUT grey; python3 paint.py OUT detail      (side by side: about 3 minutes)
+    python3 export.py OUT
+    python3 shots.py OUT      (the six pictures shown to the owner, with their cameras)
+    python3 render.py OUT picture.png '{"skin":"clay","back":1}'      (only the shape, faces seen from behind are red)
+
+- 30 pieces, 40700 triangles on the ground, 34800 in flight; Body 19397 (one piece must stay under 20000).
+- Places measured on su25_schem_01.gif and photos of aerospaceweb.org. Middle of the jet 7.3 m from the nose, .25 m BELOW the wing (`MID`, `LIFT`), wheels as deep as on the F-16.
+- Unlike the sheet, as on the real jet: one fin, oval intakes, nozzles far in front of the tail, one wheel on every leg, two probes, glass window of the laser in the nose, gun below left, step in the front edge of the wing, ten pylons.
+- 6 rockets, fired in pairs: `Rocket1/2` small ones on the outer pylons, `3/4` and `5/6` big ones. `Bomb1/2` on the second pylons. `TankR/L` only for looks. Number 125.
+- Moving (origin = hinge, axes in `render.py`): `Flaperon` (flap), `Aileron`, one `Rudder`, `Stab` (only the elevators), `Gear*`, `Door*`.
+- No afterburner on the real jet: `ExhaustR/L` are fixed, there is no `Nozzle*` and no flame (like the A-10).
+- `ASIS` in build.py: open surfaces that Blender must not turn; ducts, belts and the hole of the gun are turned by hand there.
+- Still to make for the game: patches (emblem, stickers), shop card, places, Studio build script, 6 shop skins. Only the grey paint so far.
