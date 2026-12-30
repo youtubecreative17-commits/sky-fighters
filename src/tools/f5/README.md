@@ -8,7 +8,7 @@ The same way as the F-15 (`../f15`, `../fa18`, `../f16`; their tools are used fr
     python3 shots.py OUT      (the pictures shown to the owner, with their cameras)
 
 - 26 pieces, about 33200 triangles on the ground; Body has 13400 (one piece must stay under 20000).
-- 14.4 m long with the probe, places measured on the drawing of aerospaceweb.org (f5_schem_01.jpg). Middle of the jet: 7.4 m from the nose, .55 m ABOVE the wing (`MID`, `LIFT`), so the wheels stand as deep as on the F-16.
+- 14.4 m long with the probe, places measured on the drawing of aerospaceweb.org (f5_schem_01.jpg). Middle of the jet: 7.4 m from the nose, .55 m ABOVE the wing (`MID`, `LIFT`), the wheels stand 3.403 studs below it. The game wants 4.333: `DOWN` in `build_in_studio.luau` moves everything .93 lower.
 - 4 rockets, fired in pairs: `Rocket1/2` on the wing tips, `3/4` on the outer pylons. No bombs. `TankR/L` only for looks. Number 105.
 - Moving: `Flaperon` (inner flap), `Aileron`, one `Rudder`, `Stab` (whole tail plane), `NozzleR/L`, `Gear*`, `Door*`. Origin of a piece = its hinge; the axes are in `render.py`.
 - Unlike the sheet, as on the real jet: two engines with small nozzles, one wheel on the nose leg, plate in front of the wing root, slots for air on both sides of the tail, two guns on the nose.

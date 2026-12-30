@@ -16,10 +16,10 @@ local shared, client = game:GetService("ReplicatedStorage").Shared, game:GetServ
 add(shared.PlaneConfig, "PlaneConfig.Planes = {", "} :: { [string]: Plane }", [==[
 	F5 = {
 		Id = "F5", Item = "plane_f5", Title = "F-5", Text = "Маленький и вёрткий, для начала", Template = "JetTemplate_F5", Model = "F5",
-		Nozzles = { Vector3.new(-0.497, -0.27, 11.1), Vector3.new(0.497, -0.27, 11.1) },
+		Nozzles = { Vector3.new(-0.497, -1.2, 11.1), Vector3.new(0.497, -1.2, 11.1) },
 		Pins = {
-			Sticker = Vector3.new(-0.8, -0.9, -7.8), Skin = Vector3.new(-3, -0.9, 1.5), Canopy = Vector3.new(0, 1.1, -5.3),
-			Emblem = Vector3.new(-0.2, 1.03, 7.4), Trail = Vector3.new(-0.497, -0.27, 10.9),
+			Sticker = Vector3.new(-0.8, -1.8, -7.8), Skin = Vector3.new(-3, -1.8, 1.5), Canopy = Vector3.new(0, 0.2, -5.3),
+			Emblem = Vector3.new(-0.2, 0.1, 7.4), Trail = Vector3.new(-0.497, -1.2, 10.9),
 		},
 		Skins = {}, -- none yet: the hangar says so
 		CardImage = "rbxassetid://113930305052872",
