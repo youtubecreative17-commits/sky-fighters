@@ -58,7 +58,7 @@ import geo
 for e, k in (('L', 1), ('R', -1)):      # every surface turns around its own slanted hinge
     a, b_ = [geo.up_fin(q, geo.FLE(q) + (geo.FTE(q) - geo.FLE(q)) * (geo.HK + .004), 0) for q in (geo.RUD0, geo.RUD1)]
     turn('Rudder' + e, y, Vector(((b_[0] - a[0]) * -k, a[1] - b_[1], b_[2] - a[2])).normalized())
-    turn('Flaperon' + e, fl, (1, 0, 0))
+    turn('Flaperon' + e, fl, Vector((geo.F1 - geo.F0, k * (geo.HINGE(geo.F1) - geo.HINGE(geo.F0)), 0)).normalized())
     turn('Aileron' + e, fl * .4 - k * r, Vector((geo.F3 - geo.F2, k * (geo.HINGE(geo.F3) - geo.HINGE(geo.F2)), 0)).normalized())
 nz = G('nozzle', 1.0)
 
