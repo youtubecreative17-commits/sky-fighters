@@ -5,6 +5,7 @@ local PAINT = { ColorMap = 78078134338209, NormalMap = 117544526473674, Roughnes
 local DETAIL = { ColorMap = 115461362829248, NormalMap = 81710135616304, RoughnessMap = 109659874460814, MetalnessMap = 74083091739594 }
 local Insert, SS, RS = game:GetService("InsertService"), game:GetService("ServerStorage"), game:GetService("ReplicatedStorage")
 local BODY = Vector3.new(0, 1.61, -0.942) -- middle of the piece Body, as places.py prints it
+local DOWN = Vector3.new(0, -0.925, 0) -- so that the wheels stand 4.333 below the middle, as on every jet of the game
 local LOW = Vector3.zero -- how far the zero of the glb is off; worked out from Body below
 
 local v = Vector3.new
@@ -71,7 +72,7 @@ end
 print("LOW", LOW)
 assert(math.abs(LOW.X) < 0.02 and math.abs(LOW.Z) < 0.02, "the jet is turned or shifted")
 for _, p in pieces do
-	p.CFrame -= LOW
+	p.CFrame += DOWN - LOW
 end
 for _, p in pieces do
 	if p.Name == "Glass" then
@@ -119,7 +120,7 @@ for _, p in jet:GetChildren() do
 			fin = true
 		end
 		p.Size = box[2]
-		p.CFrame = CFrame.new(if p.Position.X < -0.1 then box[1] * v(-1, 1, 1) else box[1]) * p.CFrame.Rotation
+		p.CFrame = CFrame.new(if p.Position.X < -0.1 then box[1] * v(-1, 1, 1) else box[1]) * p.CFrame.Rotation + DOWN
 		p:FindFirstChildOfClass("WeldConstraint"):Destroy()
 		local w = Instance.new("WeldConstraint")
 		w.Part0, w.Part1 = root, p
@@ -131,7 +132,7 @@ for _, from in pieces do
 	p.Anchored = false
 	local axis = AXES[p.Name]
 	if axis then
-		local frame = CFrame.fromMatrix(axis[1], axis[2], axis[3]):Orthonormalize()
+		local frame = CFrame.fromMatrix(axis[1] + DOWN, axis[2], axis[3]):Orthonormalize()
 		local m = Instance.new("Motor6D")
 		m.Name, m.Part0, m.Part1 = "Hinge", root, p
 		m.C0, m.C1 = root.CFrame:Inverse() * frame, p.CFrame:Inverse() * frame
@@ -172,7 +173,7 @@ Instance.new("Folder", shelf).Name = "Paint"
 for _, p in load(PATCHES) do
 	local old = RS.JetCosmetics.A10[p.Name]
 	p.Material, p.Color, p.CastShadow = old.Material, old.Color, old.CastShadow
-	p.CFrame -= LOW
+	p.CFrame += DOWN - LOW
 	p:SetAttribute("Offset", p.CFrame)
 	p.Parent = shelf
 end
