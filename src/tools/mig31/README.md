@@ -15,7 +15,7 @@ The same way as the F-15E (`../f15`; tools of `../f16` and `../fa18` are used fr
 - Legs are .3 m shorter than on the real jet, so that the wheels stand as deep as on the other planes.
 - Only the grey paint.
 
-Into the game (30 Dec: prepared, not run in Studio yet):
+Into the game (done 30 Dec 2026, way back: ScriptBackup *_before_mig31):
 
     python3 places.py OUT; python3 patches.py OUT; python3 cards.py OUT     (hinges, emblem and sticker meshes, shop card)
 
