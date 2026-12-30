@@ -13,5 +13,5 @@ The same way as the F-5 (`../f5`, `../fa18`, `../f16`; their tools are used from
 - Moving: `Flaperon` (inner flap), `Aileron`, one `Rudder` (slanted hinge, `geo.RH`), `Stab` (whole tail plane, turns about the x axis), one `Nozzle`, `Gear*`, `Door*`. Origin of a piece = its hinge; the axes are in `render.py`.
 - Unlike the sheet, as on the real jet: one tank under the belly instead of two under the wings, one wheel on the nose leg, main wheels inside of the legs, one big keel below the tail, gun with two barrels under the belly, housing of the brake parachute under the fin, probe to the right of the middle.
 - The cone in the intake belongs to `Body`, paint number `CONE` (19): dark green in every skin unless `signs()` is changed.
-- For the game: `patches.py` (emblem below the number on the fin, stickers on the nose), `cards.py` (shop card), `places.py` (hinges), then in Studio `build_in_studio.luau` and `install_scripts.luau` (asset ids inside; uploaded and approved 30 Dec 2026, NOT run yet).
-- Only the grey paint. Not in the game yet.
+- For the game: `patches.py` (emblem below the number on the fin, stickers on the nose), `cards.py` (shop card), `places.py` (hinges), then in Studio `build_in_studio.luau` and `install_scripts.luau` (asset ids inside). `DOWN` moves everything .93 lower, so that the wheels stand 4.333 studs below the middle like on every jet of the game.
+- Only the grey paint. In the game since place version 282 (30 Dec 2026).

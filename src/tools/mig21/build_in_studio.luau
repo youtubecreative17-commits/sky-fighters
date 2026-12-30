@@ -5,6 +5,7 @@ local PAINT = { ColorMap = 110422920818525, NormalMap = 85195424054176, Roughnes
 local DETAIL = { ColorMap = 84332366089970, NormalMap = 102260901344015, RoughnessMap = 76681934562869, MetalnessMap = 135249932281783 }
 local Insert, SS, RS = game:GetService("InsertService"), game:GetService("ServerStorage"), game:GetService("ReplicatedStorage")
 local BODY = Vector3.new(0, 0.694, -0.593) -- middle of the piece Body, as places.py prints it
+local DOWN = Vector3.new(0, -0.93, 0) -- so that the wheels stand 4.333 below the middle, as on every jet of the game
 local LOW = Vector3.zero -- how far the zero of the glb is off; worked out from Body below
 
 local v = Vector3.new
@@ -72,7 +73,7 @@ end
 print("LOW", LOW)
 assert(math.abs(LOW.X) < 0.02 and math.abs(LOW.Z) < 0.02, "the jet is turned or shifted")
 for _, p in pieces do
-	p.CFrame -= LOW
+	p.CFrame += DOWN - LOW
 end
 for _, p in pieces do
 	if p.Name == "Glass" then
@@ -114,8 +115,15 @@ for _, p in jet:GetChildren() do
 		if box then
 			p.Size = box[2]
 		end
-		local at = if box then box[1] else v(0, -0.56, p.Position.Z - 1.8) -- the two flames, one inside the other
-		p.CFrame = CFrame.new(at) * p.CFrame.Rotation
+		local at = if box then box[1] else v(0, -0.56, 0)
+		if not box and p.Name == "Flame" then -- two flames, one inside the other; the nozzle is 1.26 wide and ends at 10.4
+			local long = p.Size.Z > 5
+			p.Size = if long then v(1.05, 1.05, 5) else v(0.65, 0.65, 2.8)
+			at = v(0, -0.56, if long then 12.8 else 11.7)
+		elseif not box then
+			at = p.Position - DOWN -- Body stays
+		end
+		p.CFrame = CFrame.new(at + DOWN) * p.CFrame.Rotation
 		p:FindFirstChildOfClass("WeldConstraint"):Destroy()
 		local w = Instance.new("WeldConstraint")
 		w.Part0, w.Part1 = root, p
@@ -127,7 +135,7 @@ for _, from in pieces do
 	p.Anchored = false
 	local axis = AXES[p.Name]
 	if axis then
-		local frame = CFrame.fromMatrix(axis[1], axis[2], axis[3]):Orthonormalize()
+		local frame = CFrame.fromMatrix(axis[1] + DOWN, axis[2], axis[3]):Orthonormalize()
 		local m = Instance.new("Motor6D")
 		m.Name, m.Part0, m.Part1 = "Hinge", root, p
 		m.C0, m.C1 = root.CFrame:Inverse() * frame, p.CFrame:Inverse() * frame
@@ -165,7 +173,7 @@ Instance.new("Folder", shelf).Name = "Paint"
 for _, p in load(PATCHES) do
 	local old = RS.JetCosmetics.F16[p.Name]
 	p.Material, p.Color, p.CastShadow = old.Material, old.Color, old.CastShadow
-	p.CFrame -= LOW
+	p.CFrame += DOWN - LOW
 	p:SetAttribute("Offset", p.CFrame)
 	p.Parent = shelf
 end
