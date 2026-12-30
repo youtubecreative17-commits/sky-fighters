@@ -15,4 +15,6 @@ The same way as the F-5 (`../f5`, `../fa18`, `../f16`; their tools are used from
 - Moving (origin = hinge, axes in `render.py`): `Flaperon` (flap), `Aileron`, one `Rudder`, `Stab` (only the elevators), `Gear*`, `Door*`.
 - No afterburner on the real jet: `ExhaustR/L` are fixed, there is no `Nozzle*` and no flame (like the A-10).
 - `ASIS` in build.py: open surfaces that Blender must not turn; ducts, belts and the hole of the gun are turned by hand there.
-- Still to make for the game: patches (emblem, stickers), shop card, places, Studio build script, 6 shop skins. Only the grey paint so far.
+- `patches.py` (emblem on both sides of the fin under the number, stickers on the nose), `cards.py` (shop card), `places.py` (hinges for Studio).
+- `build_in_studio.luau`, then `install_scripts.luau` put the plane into the game (asset ids are in them; the template is made from the A-10). Id `SU25`, 1080 km/h, turning 0.9, health 155, price 22000, x1.5 against the ground: chosen by Claude close to the A-10.
+- Only the grey paint so far, 6 shop skins later.
