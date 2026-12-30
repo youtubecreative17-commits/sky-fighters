@@ -19,4 +19,4 @@ Into the game (30 Dec: prepared, not run in Studio yet):
 
     python3 places.py OUT; python3 patches.py OUT; python3 cards.py OUT     (hinges, emblem and sticker meshes, shop card)
 
-Upload `SF_MiG31.glb`, `SF_MiG31_patches.glb` (Model) and the pictures (Image), write the asset ids into `build_in_studio.luau` and `install_scripts.luau`, run them in this order in Studio Edit. Both stop with an error while an id is missing. Speed 2800, turn 0.7, health 130 and price 80000 are proposals, not confirmed by the owner.
+The assets are uploaded, their ids are in the two scripts: run `build_in_studio.luau`, then `install_scripts.luau`, in Studio Edit. After a new model or picture upload it again and change the id. Speed 2800, turn 0.7, health 130 and price 80000 are proposals, not confirmed by the owner.

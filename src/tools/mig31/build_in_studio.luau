@@ -1,9 +1,8 @@
 -- Makes the MiG-31 of the game from the uploaded glb (run once in Studio, Edit, play stopped).
 -- Needs ServerStorage.JetTemplate_F14: its invisible boxes, flames and forces are used again.
-local MODEL, PATCHES = 0, 0 -- asset ids, still to be filled in
-local PAINT = { ColorMap = 0, NormalMap = 0, RoughnessMap = 0, MetalnessMap = 0 }
-local DETAIL = { ColorMap = 0, NormalMap = 0, RoughnessMap = 0, MetalnessMap = 0 }
-assert(MODEL > 0 and PATCHES > 0 and PAINT.ColorMap > 0 and DETAIL.ColorMap > 0, "asset ids are missing")
+local MODEL, PATCHES = 134184770983297, 128902294369218
+local PAINT = { ColorMap = 125959572652625, NormalMap = 87524836664489, RoughnessMap = 88653613450421, MetalnessMap = 77377112230085 }
+local DETAIL = { ColorMap = 73570538618540, NormalMap = 127420784103479, RoughnessMap = 72349121849876, MetalnessMap = 115293550860237 }
 local Insert, SS, RS = game:GetService("InsertService"), game:GetService("ServerStorage"), game:GetService("ReplicatedStorage")
 local LOW = Vector3.new(0, 0.93, 0) -- the middle of the jet is that much above the zero of the glb
 

@@ -2,8 +2,7 @@
 -- Works on the scripts as they are now, so other planes may have been added before. Way back: ScriptBackup *_before_mig31.
 local SES, backup = game:GetService("ScriptEditorService"), game:GetService("ServerStorage").ScriptBackup
 local jobs = {}
-local CARD = 0 -- asset id of cards.png, still to be filled in
-assert(CARD > 0, "card id is missing")
+local CARD = 118515889107728 -- asset id of cards.png
 -- puts text before the only place of mark that comes after start
 local function add(s: LuaSourceContainer, start: string, mark: string, text: string)
 	local src = SES:GetEditorSource(s)
