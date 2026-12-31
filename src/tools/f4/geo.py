@@ -266,7 +266,9 @@ def build():
     b.loft([[(.115, s0, zf - .02), (.09, s0, zf + .012), (.060, s0, zf + .045), (-.060, s0, zf + .045), (-.09, s0, zf + .012), (-.115, s0, zf - .02)],
             [(.06, s0 - .08, zf - .04), (.05, s0 - .08, zf - .03), (.04, s0 - .08, zf - .024), (-.04, s0 - .08, zf - .024), (-.05, s0 - .08, zf - .03), (-.06, s0 - .08, zf - .04)]], SKIN, closed=False)
     for s, w in BOWS:
-        b.loft([[(x, s, z) for x, _, z in canopy_ring(s, -.025)], canopy_ring(s, .014), canopy_ring(s + w, .014), [(x, s + w, z) for x, _, z in canopy_ring(s + w, -.025)]], SKIN, closed=False)
+        i0, i1 = canopy_ring(s, -.025), canopy_ring(s + w, -.025)
+        b.loft([i0, canopy_ring(s, .014), canopy_ring(s + w, .014), i1, i0], SKIN, closed=False)      # also closed on the inside
+    q = canopy_ring(6.72, -.022); b.add(q, [tuple(range(len(q)))], DARK)      # wall behind the second pilot
     # the flat front pane stands between two posts
     for e in (1, -1):
         rows = []

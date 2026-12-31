@@ -1,5 +1,5 @@
 """F-4E: geo.py -> Blender meshes, UV, model.blend.   python3 build.py <out dir>"""
-import bpy, sys, os, math
+import bpy, bmesh, sys, os, math
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import geo
 import numpy as np
@@ -37,6 +37,51 @@ for name, p in P.items():
     bpy.ops.object.mode_set(mode='OBJECT')
     me.polygons.foreach_set('use_smooth', [True] * len(me.polygons))
     me.set_sharp_from_angle(angle=math.radians(40))
+# Roblox draws only the front of a face.  Closed bodies: outside is outside.  Open surfaces (ducts, dishes of the wheels, tub, glass, wells):
+# the front is the side from which one can look further.
+from mathutils.bvhtree import BVHTree
+from mathutils import Vector
+import random
+vv, ff = [], []
+for n, o in objs.items():
+    if n.startswith(('Glass', 'Rocket', 'Bomb', 'GearWells', 'Door')): continue
+    k = len(vv); vv += [v.co + o.location for v in o.data.vertices]; ff += [tuple(i + k for i in q.vertices) for q in o.data.polygons]
+tree = BVHTree.FromPolygons(vv, ff); rnd = random.Random(4)
+dirs = [Vector([rnd.gauss(0, 1) for _ in range(3)]).normalized() for _ in range(32)]
+
+
+def sight(p, n, up):
+    """up = only look upwards: the pit is seen from above"""
+    s = 0
+    for d in dirs:
+        d = d if d.dot(n) > 0 else -d
+        if up and d.z < .25: continue
+        h = tree.ray_cast(p + n * .012, d, 30)[3]; s += 30 if h is None else h
+    return s
+
+
+for name, o in objs.items():
+    if name.startswith(('Rocket', 'Bomb')): continue
+    bm = bmesh.new(); bm.from_mesh(o.data); lay = bm.faces.layers.int['paint']; left, turned = set(bm.faces), 0
+    kind = lambda f: f[lay] in (geo.INTAKE, geo.HUB)
+    while left:
+        f0 = left.pop(); isle, todo = [], [f0]
+        while todo:
+            f = todo.pop(); isle.append(f)
+            for ed in f.edges:
+                for g in ed.link_faces:
+                    if g in left and kind(g) == kind(f0): left.discard(g); todo.append(g)
+        own = set(isle)
+        if all(len(ed.link_faces) == 2 and own.issuperset(ed.link_faces) for f in isle for ed in f.edges):
+            bmesh.ops.recalc_face_normals(bm, faces=isle); continue
+        if name == 'Body' and len(isle) > 6000: continue                 # the skin itself
+        bmesh.ops.recalc_face_normals(bm, faces=isle)
+        vote = 0
+        for f in rnd.sample(isle, min(60, len(isle))):
+            c = f.calc_center_median() + o.location; vote += (sight(c, f.normal, name == 'Cockpit') - sight(c, -f.normal, name == 'Cockpit')) * f.calc_area()
+        if vote < 0: bmesh.ops.reverse_faces(bm, faces=isle); turned += 1
+    if turned: print(name, 'open surfaces turned', turned)
+    bm.to_mesh(o.data); bm.free(); o.data.set_sharp_from_angle(angle=math.radians(40))
 # one UV map for everything that is painted, one for the rest
 for key, names in (('Paint', PAINT), ('Detail', set(P) - PAINT - {'Glass'})):
     bpy.ops.object.select_all(action='DESELECT')
