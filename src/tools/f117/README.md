@@ -15,3 +15,4 @@ The same way as the F-22 (tools of `../fa18` and `../f16` are used from here): `
 - `RudderL/R` = the whole upper part of the fins, axle `up_fin(R0, RH(R0))` to `up_fin(R1, RH(R1))`; also works as elevator. No tail planes. Flaps `Flaperon`, `Aileron`.
 - `DuctL/R` = slot of the engines, does not move; there is no round nozzle and no afterburner on the real jet. Only ONE nose gear door: `DoorNoseL`.
 - Not made yet: `patches.py`, `places.py`, `cards.py` are still those of the F-22; Studio scripts; the shop skins. They come after his "yes".
+- Cockpit (31 Dec): build.py turns panel, screens and belts to the pilot; geo.py builds the inner cabin walls from three planes that meet exactly. After a change run `python3 holes.py OUT`: every line with `back` has to say 0.

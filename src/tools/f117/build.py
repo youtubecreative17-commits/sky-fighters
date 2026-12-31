@@ -4,6 +4,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import geo
 import numpy as np
 import bmesh
+from mathutils import Vector
 OUT = sys.argv[1]
 K = 1.745      # studs in a metre
 MID = 10.4     # metres from the nose tip to the middle
@@ -46,6 +47,19 @@ for name, p in P.items():
                         if g in left: left.discard(g); todo.append(g)
             if all(len(ed.link_faces) == 2 for f in isle for ed in f.edges): fix += list(isle)
         bmesh.ops.recalc_face_normals(bm, faces=fix); bmesh.update_edit_mesh(me)
+    if name == 'Cockpit':          # open pieces: panel and screens look at the pilot, the cover of the panel to the nose, belts forward, the hose outwards
+        bm = bmesh.from_edit_mesh(me); lay = bm.faces.layers.int['paint']; bad = []; fix = set(fix); hose = []
+        for f in bm.faces:
+            if f in fix: continue
+            c = f.calc_center_median(); s, x, z = MID - (c.y + piv[1]) / K, (c.x + piv[0]) / K, (c.z + piv[2]) / K - LIFT
+            if 3.60 < s < 3.72 and abs(f.normal.y) > .95 and (f.normal.y > 0) != (s < 3.67): bad.append(f)
+            elif f[lay] == geo.STRAP and f.normal.y < 0: bad.append(f)
+            elif f[lay] == geo.DARK and 4.50 < s < 4.62 and abs(x - .05) < .09 and 1.0 < z < 1.3: hose.append(f)
+        if hose:
+            m = sum((f.calc_center_median() for f in hose), Vector()) / len(hose); d = Vector((.10, .06, -.24)).normalized()
+            out = lambda f: (lambda q: f.normal.dot(q - d * q.dot(d)))(f.calc_center_median() - m)
+            if sum(map(out, hose)) < 0: bad += hose
+        print('cockpit: turned', len(bad), 'hose', len(hose)); bmesh.ops.reverse_faces(bm, faces=bad); bmesh.update_edit_mesh(me)
     if name.startswith('Gear') and name != 'GearWells':      # the open dishes of the wheels
         bm = bmesh.from_edit_mesh(me); lay = bm.faces.layers.int['paint']; wx = 0 if name == 'GearNose' else 2.28 * K * (1 if name[-1] == 'R' else -1)
         bad = [f for f in bm.faces if f[lay] == geo.HUB and f.normal.x * (f.calc_center_median().x + piv[0] - wx) < 0]

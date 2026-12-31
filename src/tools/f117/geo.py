@@ -281,10 +281,10 @@ def body(b):
     both(b, [V2, E3B, lo], mid=(0, 12, .5)); both(b, [V2, lo, lt], mid=(0, 12, .5)); both(b, [V3, V2, lt], mid=(0, 12, .5))
     # rims of the windows and the intakes, eye of the sights
     for W in (WF, WQ, WS, [mx(p) for p in WQ], [mx(p) for p in WS]):
-        c = [sum(p[k] for p in W) / len(W) for k in range(3)]; walls(b, W, sink(W, .05), DARK, c)
+        c = [sum(p[k] for p in W) / len(W) for k in range(3)]; walls(b, W, sink(W, .022), DARK, c)
     for W in (INT, [mx(p) for p in INT]):
         c = [sum(p[k] for p in W) / len(W) for k in range(3)]; walls(b, W, sink(W, .06), SKIN, c)
-    walls(b, TUR, sink(TUR, .30), DARK, (0, 3.0, .85)); facet(b, sink(TUR, .30), DARK)
+    walls(b, TUR, sink(TUR, .25), DARK, (0, 3.0, .85)); facet(b, sink(TUR, .25), DARK)
     b.ball((0, 3.09, .815), (.155, .155, .155), STEEL, 9, 7); b.spin((0, 3.0, .87), (0, 2.90, .93), [(0, .085), (.9, .085), (1, .07)], VISOR, 8)
     q = Part('q'); grid(q); b.join(q); b.join(q.mirror('l'))
     # second eye below, right of the nose wheel
@@ -360,10 +360,19 @@ def build():
     g.add(hud, [(0, 1, 2, 3)], 0); g.add([(x, s + .012, z) for x, s, z in hud], [(3, 2, 1, 0)], 0); P['Glass'] = g
     # ---- cockpit: inner side of the cabin walls, tub, pilot ----
     c = Part('Cockpit'); eye = (0, 4.75, 1.25)
-    for F, W in (([mx(C1), C1, lerp(A, C1, .13), lerp(A, mx(C1), .13)], WF), ([C1, C2, lerp(A, C2, .13), lerp(A, C1, .13)], WQ), ([C2, D1, lerp(A, D1, .13), lerp(A, C2, .13)], WS)):
-        n = normal(list(F)); f_, w_ = sink(F, .05, n), sink(W, .05, n)
+    d_ = .022; pl = [sink(q, d_) for q in ([mx(C1), C1, A], [C1, C2, A], [C2, D1, A])]      # the three planes of the walls, moved inwards
+    def meet(p, q, z):            # where two of them cross at this height, so the inner walls have no slits
+        m, n = normal(list(p)), normal(list(q)); u, v = sum(m[k] * p[0][k] for k in range(3)) - m[2] * z, sum(n[k] * q[0][k] for k in range(3)) - n[2] * z
+        D = m[0] * n[1] - m[1] * n[0]; return ((u * n[1] - v * m[1]) / D, (m[0] * v - n[0] * u) / D, z)
+    zt = 1.89; c1, t1, c2, t2 = meet(pl[0], pl[1], C1[2]), meet(pl[0], pl[1], zt), meet(pl[1], pl[2], C2[2]), meet(pl[1], pl[2], zt)
+    e1 = (A[2] - zt) / (A[2] - D1[2]); t3 = solve(pl[2], None, lerp(A, D1, e1)[1] - .07, zt); d1 = pl[2][1]
+    for F, W, f_ in (([mx(C1), C1, A], WF, [mx(c1), c1, t1, mx(t1)]), ([C1, C2, A], WQ, [c1, c2, t2, t1]), ([C2, D1, A], WS, [c2, d1, t3, t2])):
+        w_ = sink(W, d_)
         facet(c, f_, DARK, [w_], mid=eye, inward=True)
         if W is not WF: facet(c, [mx(p) for p in f_], DARK, [[mx(p) for p in w_]], mid=eye, inward=True)
+    facet(c, [mx(t3), mx(t2), mx(t1), t1, t2, t3], DARK, mid=eye, inward=True)              # ceiling
+    k1, k2 = (.28, 3.52, 1.01), (.28, 3.72, .97); up = (0, 4.4, 3.)                           # shelf below the wind screen
+    facet(c, [mx(c1), c1, k1, mx(k1)], DARK, mid=up, inward=True); both(c, [c1, c2, k1], DARK, mid=up, inward=True); both(c, [c2, (.555, 3.80, .965), (.47, 3.76, .95)], DARK, mid=up, inward=True); both(c, [c2, (.47, 3.76, .95), k2, k1], DARK, mid=up, inward=True)
     ss = [3.30, 3.47, 4.2, 4.9, 5.62]; sill = lambda s: lerp(C2, D1, max(0, (s - C2[1]) / (D1[1] - C2[1])))
     top = lambda s: (sill(s)[0] - .085, s, sill(s)[2] + .012); out_ = lambda s: (sill(s)[0] - .035, s, sill(s)[2] + .03)
     for a, d in zip(ss, ss[1:]):
@@ -371,8 +380,10 @@ def build():
         both(c, [(.44, a, .55), (.44, d, .55), (0, d, .52), (0, a, .52)], DARK, mid=(0, 4.5, 1.0), inward=True)
         if a >= 3.47: both(c, [top(a), top(d), out_(d), out_(a)], DARK, mid=(0, 4.5, 3.0), inward=True)
     s = 5.62; e = lerp(A, Q1, (s - A[1]) / (Q1[1] - A[1])); q = sill(s); h = [(q[0] - .03, s, .5), (q[0] - .03, s, q[2] - .01), (e[0] - .02, s, e[2] - .05), (0, s, A[2] - (s - A[1]) * .1193 - .05)]
+    h[1] = solve(pl[2], None, s, q[2] + .004); h[2] = solve(pl[2], None, s, h[2][2]); h[0] = (h[1][0], s, .5)      # reaches the inner walls, no slit
     facet(c, h + [mx(p) for p in reversed(h[:3])], DARK, mid=(0, 4.5, 1.2), inward=True)
-    facet(c, [(-.44, 3.30, .5), (.44, 3.30, .5), (.40, 3.30, .98), (-.40, 3.30, .98)], DARK, mid=(0, 4.5, 1.2), inward=True)
+    facet(c, [mx(t3), t3, h[3]], DARK, mid=eye, inward=True); both(c, [t3, h[2], h[3]], DARK, mid=eye, inward=True); both(c, [t3, d1, h[2]], DARK, mid=eye)      # ceiling behind the head
+    facet(c, [(-.49, 3.30, .5), (.49, 3.30, .5), (.49, 3.30, .90), (.40, 3.30, 1.02), (-.40, 3.30, 1.02), (-.49, 3.30, .90)], DARK, mid=(0, 4.5, 1.2), inward=True)
     hood = [[(x, s, z) for x, z in ((-w, h - .12), (-w, h * .985), (-w * .55, h + .03), (w * .55, h + .03), (w, h * .985), (w, h - .12))] for s, w, h in ((3.44, .24, 1.06), (3.60, .31, 1.12), (3.70, .33, 1.17))]
     c.loft(hood, DARK, True, True)
     g18.crew(c, *CREW)
