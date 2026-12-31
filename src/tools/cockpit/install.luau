@@ -1,7 +1,7 @@
 -- Puts the repaired cockpits (fix.py -> SF_Cockpits.glb, uploaded as one model) into the game. Run once in Studio, Edit, play stopped.
 -- ApplyMesh changes only the shape: place, welds and paint of each part stay. NOT RUN YET.
 local MODEL = 0 -- asset id of the uploaded SF_Cockpits.glb
-local ONLY = { "SU25" } -- which planes; every name of OLD is in the model
+local ONLY = { "SU25", "F22", "F5", "F35", "MIG21", "MIG31", "MIG29", "SU27", "SU57", "F15", "F14", "A10", "F18", "F16" }
 local OLD: { [string]: string } = {
 	SU25 = "140691991128723", F22 = "123052928747359", F5 = "136608855891860", F35 = "97617300203978", MIG21 = "137044709685663",
 	MIG31 = "99661348357921", MIG29 = "116193494864245", SU27 = "75268034908298", SU57 = "135644258852324", F15 = "81992871669377",
@@ -20,6 +20,18 @@ for _, id in ONLY do
 				table.insert(jobs, { p, new, id })
 			end
 		end
+	end
+end
+-- one copy of each old cockpit for the way back
+local backup = game:GetService("ServerStorage"):FindFirstChild("ScriptBackup") :: Instance
+for _, j in jobs do
+	local name = "Cockpit_" .. j[3] .. "_before_fix"
+	if not backup:FindFirstChild(name) then
+		local copy = (j[1] :: MeshPart):Clone()
+		for _, d in copy:GetDescendants() do
+			if d:IsA("JointInstance") or d:IsA("Constraint") then d:Destroy() end
+		end
+		copy.Name, copy.Anchored, copy.Parent = name, true, backup
 	end
 end
 for _, j in jobs do
