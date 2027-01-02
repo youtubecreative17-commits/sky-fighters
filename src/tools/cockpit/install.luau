@@ -1,6 +1,6 @@
 -- Puts the repaired cockpits (fix.py -> SF_Cockpits.glb, uploaded as one model) into the game. Run once in Studio, Edit, play stopped.
--- ApplyMesh changes only the shape: place, welds and paint of each part stay. NOT RUN YET.
-local MODEL = 0 -- asset id of the uploaded SF_Cockpits.glb
+-- ApplyMesh changes only the shape: place, welds and paint of each part stay. Run 2 Jan 2027.
+local MODEL = 81038132997986 -- asset id of the uploaded SF_Cockpits.glb
 local ONLY = { "SU25", "F22", "F5", "F35", "MIG21", "MIG31", "MIG29", "SU27", "SU57", "F15", "F14", "A10", "F18", "F16" }
 local OLD: { [string]: string } = {
 	SU25 = "140691991128723", F22 = "123052928747359", F5 = "136608855891860", F35 = "97617300203978", MIG21 = "137044709685663",
@@ -11,7 +11,8 @@ assert(MODEL ~= 0, "upload the glb first")
 local got = game:GetService("InsertService"):LoadAsset(MODEL)
 local jobs = {}
 for _, id in ONLY do
-	local new = got:FindFirstChild("Cockpit_" .. id, true) :: MeshPart
+	local holder = got:FindFirstChild("Cockpit_" .. id, true) -- a Model with one MeshPart inside
+	local new = holder and holder:FindFirstChildWhichIsA("MeshPart", true) :: MeshPart
 	assert(new, "no cockpit for " .. id)
 	for _, root in { workspace, game:GetService("ServerStorage"), game:GetService("ReplicatedStorage") } do
 		for _, p in root:GetDescendants() do
@@ -37,8 +38,10 @@ end
 for _, j in jobs do
 	local p = j[1] :: MeshPart
 	p:SetAttribute("MeshBefore", p.MeshId) -- the way back
+	local size, cf, paint = p.Size, p.CFrame, p.TextureID
 	p:ApplyMesh(j[2])
-	print(j[3], p:GetFullName())
+	assert((p.Size - size).Magnitude < 0.03 and (p.Position - cf.Position).Magnitude < 0.01 and p.TextureID == paint, j[3] .. ": moved or repainted")
+	print(j[3], p:GetFullName(), p.CollisionFidelity, p.RenderFidelity)
 end
 print("changed", #jobs)
 got:Destroy()
