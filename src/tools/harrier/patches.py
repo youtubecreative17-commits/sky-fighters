@@ -46,14 +46,14 @@ def fin(e, s, h, up):
     return None if p is None or p.x * e < 0 or abs(p.x) > .3 else p + Vector((e * up, 0, 0))
 
 
-SE, HE, WE = 12.05, .87, .54   # emblem: middle (length, height) and size in metres
+SE, HE, WE = 12.28, .50, .44   # emblem: middle (length, height) and size in metres
 v, uv, f = [], [], []
 for e in (1, -1):
     a, c, g = grid(lambda u, w: fin(e, SE + (.5 - u) * WE, HE + (w - .5) * WE, .03), 20, 20, e < 0)
     n = len(v); v += a; uv += c; f += [[n + i for i in q] for q in g]
 mesh('Emblem', v, uv, f)
 
-SS, LS, HS, ZS = 3.02, 1.70, .66, -.42   # sticker: middle, length, height, level
+SS, LS, HS, ZS = 2.79, 1.04, .40, -.80   # sticker: middle, length, height, level
 def nose(e):
     rows = {}
     def at(u, w):

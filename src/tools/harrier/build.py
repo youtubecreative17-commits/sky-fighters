@@ -87,6 +87,10 @@ for key, names in (('Paint', PAINT), ('Detail', set(P) - PAINT - {'Glass'})):
     for n in names:
         objs[n].data.materials.append(m)
 objs['Glass'].data.materials.append(bpy.data.materials.new('Glass'))
+# the rim of the small intake at the foot of the fin looks to the nose (turned only now: the places in the pictures stay)
+me = objs['Body'].data; bm = bmesh.new(); bm.from_mesh(me)
+rim = [f for f in bm.faces if f.normal.y < 0 and all(10.420 < MID - (v.co.y + objs['Body'].location.y) / K < 10.4305 for v in f.verts)]
+bmesh.ops.reverse_faces(bm, faces=rim); bm.to_mesh(me); bm.free(); me.update(); print('rim turned', len(rim))
 tot = 0
 for n, o in objs.items():
     t = len(o.data.polygons)
