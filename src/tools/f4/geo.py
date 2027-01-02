@@ -6,6 +6,7 @@ _p = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'fa18', 'geo
 _s = importlib.util.spec_from_file_location('geo18', _p); g18 = importlib.util.module_from_spec(_s); _s.loader.exec_module(g18)
 Part, table, surface, pylon, wheel, plate, round_off, shape = g18.Part, g18.table, g18.surface, g18.pylon, g18.wheel, g18.plate, g18.round_off, g18.g16.shape
 SKIN, INTAKE, WHITE, STEEL, RUBBER, DARK, COCKPIT, SUIT, HELMET, VISOR, SCREEN, HOT, METAL, SEEKER, HUB, LIGHT, STRAP = range(17)
+MID, LIFT = 9.5, -.39                # middle of the jet: from the nose, below the inner wing
 G = -1.56                             # the ground under the wheels
 EX, EZ, ER, ES = .585, .06, .490, 14.22      # middle and radius of an engine at the back, where the nozzle starts
 NK, NL = .755, .60                    # nozzle: width and length against the one of the F-16

@@ -13,4 +13,12 @@ The same way as the MiG-31 (`../mig31`; tools of `../f16` and `../fa18` are used
 - Moving: `Flaperon` (inner flap), `Aileron`, `Rudder` (one), `Stab` (hangs 23 degrees), `Nozzle`, `Gear*`, `Door*`. Origin of a piece = its hinge; the axes are in `render.py`.
 - Unlike the sheet, as on the real jet: outer wings bent up 12 degrees with a tooth in front, tail plane hanging down, engines ending in front of the tail, gun below the nose, bare metal behind the engines.
 - Only the grey paint, dark radar nose.
-- Not in the game. Still to make for it: places.py, patches.py, cards.py and the Studio scripts (take those of `../mig31`; one rudder as on the F-5).
+- In the game since place version 295 (2 Jan 2027). Id `F4`, 2200 km/h, turning 0.75, health 115, 40 000 coins.
+
+## Into the game
+
+    python3 check.py OUT; python3 patches.py OUT; python3 cards.py OUT      (check.py must say `bad 0`)
+
+`places.py` holds the places of wheels, weapons, lights and flames. Upload the glb and the pictures, put the asset ids into the two Studio scripts, then run in Edit `build_in_studio.luau` and after it `install_scripts.luau` (changes PlaneConfig, ShopCatalog, JetParts, Hangar; keeps `ServerStorage.ScriptBackup.*_before_f4`). Way back: those copies or place version 293.
+
+Tested in Studio: shop (PC and iPhone 14 emulator), runway start, catapult, 2180 km/h level, 8 rockets, 2 bombs, refill, control surfaces, automatic landing on the runway and the carrier. Not tested: real phone, second player, real saving.
