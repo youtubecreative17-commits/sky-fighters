@@ -2,7 +2,7 @@
 -- Works on the scripts as they are now, so other planes may have been added before. Way back: ScriptBackup *_before_typhoon.
 local SES, backup = game:GetService("ScriptEditorService"), game:GetService("ServerStorage").ScriptBackup
 local jobs = {}
-local CARD = 0 -- cards.png
+local CARD = 73456813157573 -- cards.png
 -- puts text before the only place of mark that comes after start
 local function add(s: LuaSourceContainer, start: string, mark: string, text: string)
 	local src = SES:GetEditorSource(s)

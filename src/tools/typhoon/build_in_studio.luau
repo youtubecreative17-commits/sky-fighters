@@ -1,8 +1,8 @@
 -- Makes the Typhoon of the game from the uploaded glb (run once in Studio, Edit, play stopped).
 -- Needs ServerStorage.JetTemplate_F14: its invisible boxes, flames and forces are used again.
-local MODEL, PATCHES = 0, 0 -- ids after the upload
-local PAINT = { ColorMap = 0, NormalMap = 0, RoughnessMap = 0, MetalnessMap = 0 }
-local DETAIL = { ColorMap = 0, NormalMap = 0, RoughnessMap = 0, MetalnessMap = 0 }
+local MODEL, PATCHES = 111390026022819, 77158003873120
+local PAINT = { ColorMap = 133463075580495, NormalMap = 93383163141857, RoughnessMap = 113891855563320, MetalnessMap = 91959938055401 }
+local DETAIL = { ColorMap = 114290589525803, NormalMap = 102029277353396, RoughnessMap = 100934029389287, MetalnessMap = 105611703420300 }
 local Insert, SS, RS = game:GetService("InsertService"), game:GetService("ServerStorage"), game:GetService("ReplicatedStorage")
 local BODY = Vector3.new(0, 1.413, -0.227) -- middle of the piece Body, as places.py prints it
 local DOWN = Vector3.zero -- the wheels already stand 4.333 below the middle
