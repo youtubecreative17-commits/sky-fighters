@@ -1,4 +1,4 @@
-"""Places for the emblem (outer side of both fins) and the stickers (nose), -> SF_F117_patches.glb.   python3 patches.py <out dir>
+"""Places for the emblem (both sides of each fin, two pieces: the fins turn) and the stickers (nose), -> SF_F117_patches.glb.   python3 patches.py <out dir>
 u goes to the nose on both sides, v up, as on the patches of the F/A-18."""
 import bpy, sys, math
 import numpy as np
@@ -14,7 +14,7 @@ def tree(name):
     return BVHTree.FromPolygons([b.matrix_world @ v.co for v in b.data.vertices], [tuple(p.vertices) for p in b.data.polygons])
 
 
-T, W = tree('Body'), tree('Wings')
+T = tree('Body')
 made = []
 
 
@@ -40,22 +40,25 @@ def grid(at, n, m, flip):
     return v, uv, f
 
 
-def fin(e, s, h, up):
-    """a place on the outer side of a slanted fin (its fixed part belongs to Wings)"""
-    to = lambda q: Vector((q[0] * e * K, (MID - q[1]) * K, (q[2] + LIFT) * K))
-    o, r = to(geo.up_fin(h, s, 1.)), to(geo.up_fin(h, s, 0.)); d = (r - o).normalized()
-    p, n, _, _ = W.ray_cast(o, d)
-    return None if p is None or (p - r).length > .2 else p - d * up
+SE, HE, WE = 18.05, .76, .54            # emblem: middle along the jet, height on the fin, size in metres
+def fin(e, side):
+    """on the outer (side 1) or inner side of a fin, below the number"""
+    N = tree('RudderR' if e > 0 else 'RudderL'); out = Vector((e * math.cos(geo.CANT), 0, -math.sin(geo.CANT))) * side
+    def at(u, w):
+        x, s, z = geo.up_fin(HE + (w - .5) * WE, SE + (.5 - u) * WE, 0)
+        p, _, _, _ = N.ray_cast(Vector((x * e * K, (MID - s) * K, (z + LIFT) * K)) + out * 2, -out)
+        return None if p is None else p + out * .03
+    return at
 
 
-SE, HE, WE = 14.62, 1.20, .74                       # emblem: middle (length, height along the fin) and size in metres
-v, uv, f = [], [], []
-for e in (1, -1):
-    a, c, g = grid(lambda u, w: fin(e, SE + (.5 - u) * WE, HE + (w - .5) * WE, .03), 20, 20, e < 0)
-    n = len(v); v += a; uv += c; f += [[n + i for i in q] for q in g]
-mesh('Emblem', v, uv, f)
+for name, e in (('Emblem', 1), ('EmblemL', -1)):      # they turn with the fins
+    v, uv, f = [], [], []
+    for side in (1, -1):
+        a, c, g = grid(fin(e, side), 8, 8, e * side < 0)
+        n = len(v); v += a; uv += c; f += [[n + i for i in q] for q in g]
+    mesh(name, v, uv, f)
 
-SS, LS, HS, ZS = 3.02, 1.24, .50, -.27                        # sticker: middle, length, height, level
+SS, LS, HS, ZS = 3.55, 1.24, .46, .42                     # sticker: middle, length, height, level
 def nose(e):
     rows = {}
     def at(u, w):
