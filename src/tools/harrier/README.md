@@ -14,7 +14,6 @@ The same way as the Su-25 (`../su25`, `../fa18`, `../f16`; their tools are used 
 - `GearSideR/L` fold back by 84 degrees and stay visible in flight; `GearMain` is ONE piece in the middle; `GearNose` folds forward.
 - 4 rockets: `1/2` small outer, `3/4` thick inner; `Bomb1/2` on the inner pylons; no tanks. Number 108. `Stab` turns as a whole. No afterburner on the real jet.
 - `crew()` of the F-16 has the instrument panel and its screens facing the nose; build.py turns them to the pilot here (the Su-25 still has them the wrong way round).
-- Not adapted or run yet (still with the places of the Su-25): `patches.py`, `places.py`, `cards.py`. Not made: the Studio scripts, vertical take-off in FlightClient, the 6 shop skins.
 
 ## For the game
 
