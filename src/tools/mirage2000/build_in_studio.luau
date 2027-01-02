@@ -1,9 +1,8 @@
 -- Makes the Mirage 2000 of the game from the uploaded glb (run once in Studio, Edit, play stopped).
 -- Needs ServerStorage.JetTemplate_F16 (one engine): its invisible boxes, flames and forces are used again.
-local MODEL, PATCHES = 0, 0 -- the uploaded SF_MIRAGE2000.glb and SF_MIRAGE2000_patches.glb
-local PAINT = { ColorMap = 0, NormalMap = 0, RoughnessMap = 0, MetalnessMap = 0 } -- skin_grey, paint_*
-local DETAIL = { ColorMap = 0, NormalMap = 0, RoughnessMap = 0, MetalnessMap = 0 }
-assert(MODEL > 0 and PATCHES > 0 and PAINT.ColorMap > 0 and DETAIL.ColorMap > 0, "put in the asset ids first")
+local MODEL, PATCHES = 90811227484610, 125315649764448
+local PAINT = { ColorMap = 139741203055478, NormalMap = 125812348498881, RoughnessMap = 133188743055375, MetalnessMap = 83441054602644 }
+local DETAIL = { ColorMap = 105741310419157, NormalMap = 86852939432341, RoughnessMap = 75052206256834, MetalnessMap = 75235334388221 }
 local Insert, SS, RS = game:GetService("InsertService"), game:GetService("ServerStorage"), game:GetService("ReplicatedStorage")
 local BODY = Vector3.new(0, 1.863, -0.942) -- middle of the piece Body, as places.py prints it
 local DOWN = Vector3.new(0, -0.826, 0) -- so that the wheels stand 4.333 below the middle, as on every jet of the game

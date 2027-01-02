@@ -2,8 +2,7 @@
 -- Works on the scripts as they are now, so other planes may have been added before. Way back: ScriptBackup *_before_mirage2000.
 local SES, backup = game:GetService("ScriptEditorService"), game:GetService("ServerStorage").ScriptBackup
 local jobs = {}
-local CARD = 0 -- cards.png
-assert(CARD > 0, "put in the picture id first")
+local CARD = 134680350962913 -- cards.png
 -- puts text before the only place of mark that comes after start
 local function add(s: LuaSourceContainer, start: string, mark: string, text: string)
 	local src = SES:GetEditorSource(s)
@@ -44,7 +43,7 @@ add(shared.PlaneConfig, "PlaneConfig.Planes = {", "} :: { [string]: Plane }", [=
 	},
 ]==])
 -- speed, turning, health and price are chosen by Claude (2 Jan), between the Tornado and the F-14; easy to change here
-add(shared.PlaneConfig, "PlaneConfig.TopSpeed =", "\n\t", "\n\tMIRAGE2000 = 2230,")
+add(shared.PlaneConfig, "PlaneConfig.TopSpeed =", "\n\t", "\n\tMIRAGE2000 = 2250,")
 add(shared.PlaneConfig, "PlaneConfig.Turn =", "\n\t", "\n\tMIRAGE2000 = 1.2,")
 add(shared.PlaneConfig, "PlaneConfig.Health =", "\n\t", "\n\tMIRAGE2000 = 90,")
 add(shared.ShopCatalog, 'Id = "plane_tornado"', "\t\t\t{ Id", '\t\t\t{ Id = "plane_mirage2000", Slot = "Plane", Title = "Mirage 2000", Text = "Треугольное крыло, резкие повороты, 6 ракет", Price = 55000, Image = "" },\n')
