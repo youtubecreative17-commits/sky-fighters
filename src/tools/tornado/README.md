@@ -15,4 +15,13 @@ The same way as the F-4 (`../f4`; tools of `../f16`, `../fa18` and `../f4` are u
 - 4 Sidewinders, 4 bombs below the belly (do not move), tanks and pods for looks. Number 140.
 - Unlike the sheet, as on the real jet: weapons and swivelling pylons, raked intake lips, narrow back, square mouth of the cooler in front of the fin, twin nose wheels, black soot of the thrust turners on the foot of the fin.
 - `check.py`: closed bodies are not inside out, screens of the cockpit look at the crew (Roblox does not draw backs of faces). Must say `bad 0`.
-- Only the grey paint. Not in the game. Still to make for it: places.py, patches.py, cards.py and the Studio scripts (wings as in `../f14`, one rudder as on the F-5, new: pylons that turn back).
+- Only the grey paint.
+
+## In the game since place version 293 (2 Jan 2027)
+
+`places.py` (points for PlaneConfig), `patches.py` (emblem, stickers), `cards.py` (shop pictures), then in Studio (Edit) `build_in_studio.luau` and `install_scripts.luau`. Way back: `ServerStorage.ScriptBackup.*_before_tornado` or place version 291.
+
+- 2090 km/h, turning .85, health 125, 50 000 coins.
+- JetParts turns pylons and pods back against the wing. `Swept = 380`: fully back from 380 studs/s (the F-14 uses 440, which this slower jet never reaches).
+- Tested in Studio: buying, runway and carrier start, sweep, gear, 4 rockets, 4 bombs, automatic landing on the carrier, emblem, stickers, gold glass, shop and flight on the iPhone emulator.
+- Not seen by eye in the game: Studio drew a white 3D view. Not tested: runway landing, real phone, second player.

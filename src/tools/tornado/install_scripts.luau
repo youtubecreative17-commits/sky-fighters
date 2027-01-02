@@ -47,7 +47,9 @@ add(shared.PlaneConfig, "PlaneConfig.TopSpeed =", "\n\t", "\n\tTORNADO = 2090,")
 add(shared.PlaneConfig, "PlaneConfig.Turn =", "\n\t", "\n\tTORNADO = 0.85,")
 add(shared.PlaneConfig, "PlaneConfig.Health =", "\n\t", "\n\tTORNADO = 125,")
 add(shared.ShopCatalog, 'Id = "plane_f35"', "\t\t\t{ Id", '\t\t\t{ Id = "plane_tornado", Slot = "Plane", Title = "Tornado", Text = "Бомбит на малой высоте, складывает крылья", Price = 50000, Image = "" },\n')
-add(client.JetParts, "local KINDS: { [string]: Kind } = {", "\n}\n", "\n\tTORNADO = { Legs = { GearNose = -rad(96), GearMainL = rad(92), GearMainR = rad(92) }, Sweep = rad(42) },")
+add(client.JetParts, "local KINDS: { [string]: Kind } = {", "\n}\n", "\n\tTORNADO = { Legs = { GearNose = -rad(96), GearMainL = rad(92), GearMainR = rad(92) }, Sweep = rad(42), Swept = 380 },")
+swap(client.JetParts, "(SWEPT - SPREAD)", "((s.kind.Swept or SWEPT) - SPREAD)")
+swap(client.JetParts, "\tFins: number?,", "\tSwept: number?, -- studs/s: the wings are fully back from here, if not SWEPT\n\tFins: number?,")
 swap(client.JetParts, '\t\tturn(s, "WingR", -swing * sweep, Vector3.yAxis)\n', [==[
 		turn(s, "WingR", -swing * sweep, Vector3.yAxis)
 		for _, name in { "Pylon", "Pod" } do -- what hangs on the wing turns back and always looks forward
