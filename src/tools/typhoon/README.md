@@ -12,3 +12,10 @@ The same way as the F-4 (branch of its thread) and the Harrier (`../harrier`); t
 - 8 rockets, fired in pairs: `1/2` short ones outside, `3/4` Meteor under the wings, `5/6` rear and `7/8` front Meteor at the belly. `Bomb1/2` on the inner pylons. No tanks. Number 120. One `Rudder`, `Flaperon` (inner) and `Aileron` (outer), `NozzleR/L`, `GearMain` fold sideways inwards, `GearNose` backwards.
 - Cockpit: panel, screens, pilot and seat have the right side outside; `render.py` with `"cull": 1` hides the backs of faces as Roblox does, use it to check.
 - Only the grey paint. Not in the game. Still to make: places.py, patches.py, cards.py, the Studio scripts, speed/health/price.
+
+## Into the game
+`places.py` (hinges for Studio), `patches.py` (emblem on the fin in front of "SF 120", stickers between canopy and strake), `cards.py` (shop card), upload, put the ids into `build_in_studio.luau` and `install_scripts.luau` (`CARD`), run both once in Edit. Way back: `ServerStorage.ScriptBackup.*_before_typhoon`.
+- `DOWN` = 0: the wheels already stand 4.333 studs below the middle.
+- New in JetParts: `Fore = true`. Nose up = the back edge of the foreplanes goes down and the edge of the wing up. `Elevators = true`, so the foreplanes do not roll.
+- The Mirage 2000 is installed before and also changes how `Flaperon*`/`Aileron*` move (elevons): read the live JetParts first, the `swap` lines stop with "missing" if the text is different.
+- Checked without Studio: both scripts compile, install_scripts was run on copies of the game scripts from this repository. NOT yet run in Studio.
