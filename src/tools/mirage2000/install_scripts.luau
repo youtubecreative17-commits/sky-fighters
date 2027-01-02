@@ -52,7 +52,15 @@ add(shared.ShopCatalog, 'Id = "plane_tornado"', "\t\t\t{ Id", '\t\t\t{ Id = "pla
 add(client.JetParts, "local KINDS: { [string]: Kind } = {", "\n}\n", "\n\tMIRAGE2000 = { Legs = { GearNose = -rad(96), GearMainL = rad(92), GearMainR = -rad(92) }, Elevons = true },")
 -- a plane without tail planes: JetParts waited for StabR for ever
 swap(client.JetParts, "\tFins: number?,", "\tElevons: boolean?, -- no tail planes: Flaperon* and Aileron* do pitch and roll, and never hang down as flaps\n\tFins: number?,")
-swap(client.JetParts, 'or not visual:FindFirstChild("StabR") then', 'or not visual:FindFirstChild(if jet:GetAttribute("Plane") == "MIRAGE2000" then "AileronR" else "StabR") then')
+swap(client.JetParts, "local function make(jet: Model): State?\n", [==[
+-- a plane with Elevons has no StabR to wait for
+local function tailless(jet: Model): boolean
+	local kind = KINDS[tostring(jet:GetAttribute("Plane"))]
+	return kind ~= nil and kind.Elevons == true
+end
+local function make(jet: Model): State?
+]==])
+swap(client.JetParts, 'or not visual:FindFirstChild("StabR") then', 'or not visual:FindFirstChild(if tailless(jet) then "FlaperonR" else "StabR") then')
 swap(client.JetParts, '\tturn(s, "FlaperonL", droop - lean)\n\tturn(s, "FlaperonR", droop + lean)\n', [==[
 	local lift = 0
 	if s.kind.Elevons then
